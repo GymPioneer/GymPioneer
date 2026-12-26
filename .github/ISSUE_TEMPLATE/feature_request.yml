@@ -1,0 +1,21 @@
+name: Feature request
+description: Propose a change for discussion.
+body:
+  - type: markdown
+    attributes:
+      value: Search existing issues first. Remove personal information and secrets. Follow SECURITY.md for vulnerabilities.
+  - type: textarea
+    attributes:
+      label: Problem and who it affects
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Proposed outcome
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: true
