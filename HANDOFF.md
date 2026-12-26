@@ -4,9 +4,9 @@ find the local checkout or pull and build a local git repo on my machine in the 
 
 **For each of the three founders:** Attach this whole file to your coding agent on your own computer. Use your own GitHub account. Copy this message to start.
 
-> Follow HANDOFF.md for my first session. Find or clone GymPioneer, check my GitHub connection and tell me what I can build and test on this computer. Explain everything in plain English. Finish with my setup recap and wait for me.
+> Follow HANDOFF.md on this computer. Install missing project tools, find or clone GymPioneer, safely pull the latest main, refresh dependencies and verify the iPhone preview workflow. Tell me what changed, where to go and what to do next. Then wait.
 
-**For the coding agent:** Perform the first-session instructions now. The prompts after the recap are examples for later. Do not execute them. Focus on iOS only. Verify what this computer can run and report any missing prerequisites.
+**For the coding agent:** Run the setup and update checklist now, including on repeat visits. The prompts after the recap are examples for later. Do not execute them. Focus on iOS only. Verify what this computer can run and report any missing prerequisites.
 
 ## What we're building together
 
@@ -37,6 +37,29 @@ Expo Go runs our JavaScript inside an existing iPhone app. Windows can run the d
 
 ## First session | Set up this computer
 
+### 0. Check this machine and install missing prerequisites
+
+Run this on each teammate's own computer. Verify the operating system and actual local access before making changes. Keep a before-and-after record. You are authorized to install missing free development tools for this checkout on this machine. Never assume that setting up one computer configured the others.
+
+| Required for iPhone preview                                    | Verify                                               | If missing or incompatible                                                                                     |
+| -------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Git                                                            | git --version                                        | Install [Git](https://git-scm.com/downloads) before cloning.                                                   |
+| Node.js                                                        | node --version                                       | Use Node 24.15.0 or later within 24.x for this version of the project. Verify against package.json after sync. |
+| npm and npx                                                    | npm --version and npx --version                      | Use the versions bundled with [Node 24](https://nodejs.org/en/download), tested with npm 11.                   |
+| Expo CLI, React Native, TypeScript, Metro, Jest and lint tools | npm ls --depth=0 and npx expo --version after step 4 | Install locally from package-lock.json with npm ci. Avoid global expo-cli.                                     |
+| Expo Go on the iPhone                                          | Check the device or ask for confirmation             | Use the [App Store](https://apps.apple.com/app/expo-go/id982107779) on the phone. See step 5.                  |
+
+**Install, then verify.** Use the existing version manager or a trusted package manager on the detected OS. Check for an installed tool missing from PATH before reinstalling. Reuse a compatible installation. Preserve versions used by other projects. Prefer a per-user or per-project installation. Never bypass administrator controls, accept terms for someone else or change execution policies. If permission is required, explain the specific installer and let the user approve it. Continue independent checks.
+
+- **Windows:** For missing Git, use `winget install --id Git.Git --exact` if WinGet is present. For Node use an existing version manager to select 24.x or the official signed Node 24 installer matching the CPU. Avoid unversioned latest packages that might install another major. Reopen the terminal or refresh PATH. Use npm.cmd and npx.cmd if PowerShell blocks scripts.
+- **macOS:** Use the existing package manager or official installers. With Homebrew available, install only missing packages with brew install git or brew install node@24. Follow the package's PATH instructions for the current shell.
+- **Linux:** Use the distribution's package manager for Git. For Node use a compatible distribution package or the official Node 24 build for this architecture. If nvm is already present, nvm install 24 followed by nvm use 24 selects that line.
+- Rerun all four version checks. If blocked, state the exact missing tool, attempted fix and next action. Never ask users to paste passwords or tokens.
+
+**Which iOS tools belong here?** The default task is Expo Go on a physical iPhone. Windows, macOS and Linux can run Metro, automated checks and the iOS export. Skip Android Studio, Java, Ruby, CocoaPods and Xcode for that workflow. No editor, GitHub CLI, cloud build subscription or paid Apple membership is required.
+
+For an explicitly requested **Mac simulator** setup, check Xcode, its command line tools and an installed iOS runtime with xcodebuild -version and xcrun simctl list devices available. Use Apple's [Xcode](https://developer.apple.com/xcode/) and its platform settings to install missing components with the user's approval. Run npm run ios after step 4. A standalone native binary is a separate task. Local native compilation requires a compatible Mac, the native build toolchain and CocoaPods. Distribution requires signing. Do not generate native projects, start cloud builds or request signing credentials during onboarding.
+
 ### 1. Find the right folder before downloading anything
 
 1. Check whether you can actually access the user's computer. A cloud workspace is a separate machine. If you only have remote access, explain that limitation and give the user a short prompt to resume in a local desktop agent. Never describe a cloud path as their local checkout.
@@ -55,7 +78,7 @@ Record the absolute path returned by `git rev-parse --show-toplevel`. Use this f
 
 ### 2. Verify the person, the repository and the connection separately
 
-Each friend needs their own identity. Never reuse another person's account, credentials or Git author details. Check Git, Node.js and npm versions. If tools are missing, explain what needs installing and use the user's preferred installation method. Don't silently change the machine's global configuration.
+Each friend needs their own identity. Never reuse another person's account, credentials or Git author details. Check Git, Node.js and npm versions. Install missing prerequisites as described in step 0. Don't silently change the machine's global configuration.
 
 ```sh
 git --version
@@ -77,6 +100,16 @@ If access is missing, check for a pending invitation to the correct account. Exp
 
 ### 3. Bring the local copy up to date safely
 
+Run this on every visit. Record git rev-parse HEAD before updating. Fetch the verified shared remote first. On a clean direct checkout of main, execute the following from the project root. For a fork replace origin with the verified upstream remote.
+
+```sh
+git status --short --branch
+git fetch origin main
+git rev-list --left-right --count HEAD...FETCH_HEAD
+```
+
+The counts show local-only commits first and remote-only commits second. If the first is zero and there are no local changes or operations in progress, run `git pull --ff-only origin main`. Verify git rev-parse HEAD matches git rev-parse FETCH_HEAD. Report both the old and new short commit IDs. When they differ, summarize the incoming changes from the old commit to HEAD. If they match, say already current. Never reset, force or merge unrelated changes just to match main. Follow the exceptions below.
+
 Read the checkout's instructions, including any applicable AGENTS.md, README.md, CONTRIBUTING.md, SECURITY.md and docs/DEVELOPMENT.md. Inspect changes before switching branches or installing packages.
 
 | What you find                                                | What to do                                                                                                                          |
@@ -89,11 +122,23 @@ Read the checkout's instructions, including any applicable AGENTS.md, README.md,
 
 If local work prevents a safe update, report exactly which revision you tested. Never describe an older checkout as current. Don't disturb a running development server or replace a customized dependency installation without checking first.
 
-### 4. Prepare the Windows checkout
+### 4. Refresh and test the checkout on this computer
 
 Read README.md and docs/DEVELOPMENT.md. Confirm package.json, app.json, index.js and src/App.tsx exist. Expo manages the native runtime. Do not create an ios/ folder or run prebuild, CocoaPods, EAS Build or Xcode setup. Leave deferred/android/ alone.
 
-Use Node.js 24 LTS (24.15 or newer within 24.x) and npm. Inspect the scripts, then run npm ci and npm run check. On Windows use npm.cmd or npx.cmd if PowerShell blocks scripts. Preserve the lockfile and report failed steps. The checks cover formatting, lint, strict types, Jest and an Expo iOS export. An export alone cannot verify a phone launch.
+Use Node.js 24 LTS (24.15 or newer within 24.x) and npm. Inspect the scripts before running the checklist below. On Windows use npm.cmd or npx.cmd if PowerShell blocks scripts. Preserve the lockfile and report failed steps. The checks cover formatting, lint, strict types, Jest and an Expo iOS export. An export alone cannot verify a phone launch.
+
+After syncing, review the current package.json, setup guide and tracked instructions. If earlier requirements changed, use the checked-out project versions. Run from the repository root after inspecting the install scripts. npm ci replaces node_modules. If a server is active, coordinate a restart before replacing its dependencies.
+
+```sh
+npm ci
+npm ls --depth=0
+npx expo --version
+npx expo install --check
+npm run check
+```
+
+Run the install and checks once per setup. If npm ci fails, stop dependent commands and diagnose the first error. Do not install arbitrary packages through npx, upgrade the SDK or run npm audit fix --force. For a routine refresh on an unchanged checkout, reuse an already verified dependency tree when npm ls and Expo compatibility checks pass. Report install versus reuse. Confirm the iOS export exists in dist/ and explain that it is not a signed IPA.
 
 ### 5. Pair this PC with this teammate's iPhone
 
@@ -117,10 +162,18 @@ Before a future release, the founders should agree on who controls the store acc
 
 For future implementation, review docs/ARCHITECTURE.md, docs/decisions/, GOVERNANCE.md, SECURITY.md, LICENSE and THIRD_PARTY_NOTICES.md. Check Expo Go compatibility before adding any native module. Keep changes small, preserve accessibility and check native dependencies for iOS. Don't request camera, location, notification or health permissions without an approved use case.
 
-## Required first-session reply
+## Required reply after every setup or update
 
 Give the user a short, friendly recap using actual findings. Fill every line. Use “not checked” or “blocked” with the reason when needed.
 
+> **Readiness** — Report separately whether code editing, automated checks, Expo Go testing and phone launch are ready, blocked or unverified. Name this computer by OS only.
+>
+> **Tools** — List the versions found, what you installed or repaired and any permissions still needed. Separate optional Mac tools from missing requirements.
+>
+> **Sync** — Report whether you cloned, pulled, were already current or preserved local work. Include previous and current commit IDs and a short summary of incoming changes.
+>
+> **Where to go** — Give a clickable local project folder, a quoted cd command for that exact path, the [shared repo](https://github.com/GymPioneer/GymPioneer), and the next command. Explain how to open src/App.tsx in the user's editor, find the QR code, scan it and stop Metro. If sign-in is missing, lead with npx expo login. If ready, lead with npm start. Never give another teammate's local path.
+>
 > **What we're building** — Explain GymPioneer in two sentences, separating our long-term idea from what runs today.
 >
 > **Your local copy** — Full absolute folder path, whether it was found or cloned, and the command to reopen it with the path quoted.
