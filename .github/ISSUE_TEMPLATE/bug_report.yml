@@ -21,6 +21,6 @@ body:
       required: true
   - type: textarea
     attributes:
-      label: Device or simulator, OS version, toolchain and commit
+      label: iPhone or simulator, iOS version, toolchain and commit
     validations:
       required: true

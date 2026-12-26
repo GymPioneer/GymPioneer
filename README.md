@@ -1,38 +1,54 @@
 # GymPioneer
 
-A free, community-driven fitness app for iOS and Android in initial development. The app opens to an intentionally blank surface. No features, account, backend, analytics or hosted build service are required.
+GymPioneer is a free, open-source fitness app in initial development for **iPhone**. The React Native root intentionally renders nothing. There are no fitness features, accounts, backend services or trackers.
 
-**New teammate?** Give [HANDOFF.md](HANDOFF.md) to your coding agent or follow the [development guide](docs/DEVELOPMENT.md).
+**iOS is the only active target.** The Android project stays in the repository for later. You don't need Android tools to contribute.
 
-## Start locally
+## First session
 
-Install Git, Node.js 24 LTS (24.15.0 or newer within 24.x) and npm. From the repository root run
+Give [HANDOFF.md](HANDOFF.md) to your coding agent for guided setup, GitHub verification and beginner Git prompts. For manual setup see [development](docs/DEVELOPMENT.md).
+
+### All contributors
+
+Install Git, Node.js 24 LTS (24.15.0 or newer within 24.x) and npm. Run these commands from the checkout root on macOS, Windows or Linux.
 
     npm ci
     npm run check
 
-Set up your [native toolchain](docs/DEVELOPMENT.md) first. Start Metro with `npm start`. In a second terminal run `npm run android` with an Android emulator open, or `npm run ios` on a Mac after installing pods.
+The checks cover Prettier, ESLint, strict TypeScript, Jest and the production iOS JavaScript bundle. Windows and Linux can run these checks. Native compilation and Simulator require macOS.
 
-## Development commands
+### Launch on an iPhone simulator
 
-| Command                                    | Purpose                                                                   |
-| ------------------------------------------ | ------------------------------------------------------------------------- |
-| npm run check                              | Format check, ESLint, strict TypeScript, Jest and both JavaScript bundles |
-| npm run build                              | Generate production Metro bundles in build/android and build/ios          |
-| npm test                                   | Run the blank-root smoke test                                             |
-| npm run test:watch / npm run test:coverage | Watch changes or collect coverage                                         |
-| npm run lint / npm run lint:fix            | Inspect or fix lint issues                                                |
-| npm run format / npm run format:check      | Write or check formatting                                                 |
-| npm run typecheck                          | Check TypeScript without emitting files                                   |
+Install Xcode with an iOS runtime, Ruby and Bundler. On the Mac, run
 
-Native compilation requires the respective platform toolchain. This repository has no production signing or store deployment configured.
+    npm run ios:setup
+    npm start
+
+Leave Metro running. In a second terminal at the repository root run
+
+    npm run ios
+
+Expect an empty surface without a React Native error overlay. For Xcode debugging open ios/GymPioneer.xcworkspace after setup. No paid developer account or production signing key is needed for simulator builds.
+
+## Commands
+
+| Command                                    | Purpose                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------ |
+| npm run ios:setup                          | Install Ruby dependencies and CocoaPods on macOS                   |
+| npm run ios:build                          | Compile an unsigned Debug simulator build without launching        |
+| npm run build                              | Write the production JavaScript bundle to build/ios/index.jsbundle |
+| npm test                                   | Run the root smoke test                                            |
+| npm run test:watch / npm run test:coverage | Watch tests or collect coverage                                    |
+| npm run lint / npm run lint:fix            | Inspect or fix lint issues                                         |
+| npm run format / npm run format:check      | Write or check formatting                                          |
+| npm run typecheck                          | Check TypeScript without emitting files                            |
 
 ## Project map
 
-React Native and React share TypeScript code in src/. Native startup lives in android/ and ios/. Metro and Babel process the entry point in index.js. tests/ contains Jest tests. .github/ holds collaboration templates and CI.
+index.js registers src/App.tsx. The Xcode project lives in ios/. tests/ contains Jest checks. GitHub Actions validates changes and compiles the simulator target without publishing. See the [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md) and [decisions](docs/decisions/README.md).
 
-Read the [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), [contribution guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and [proposed governance](GOVERNANCE.md). Follow [SECURITY.md](SECURITY.md) for private reporting.
+## Contributing and licensing
 
-## License
+Read the [contribution guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and [proposed governance](GOVERNANCE.md). Follow [SECURITY.md](SECURITY.md) for private reporting.
 
-Project code is licensed under the [GNU Affero General Public License version 3 only](LICENSE) (AGPL-3.0-only). Keep the license and provide corresponding source when distributing covered binaries. Review [third-party notices](THIRD_PARTY_NOTICES.md) before redistribution.
+Project code uses [GNU AGPL version 3 only](LICENSE) (AGPL-3.0-only). Preserve the license and provide corresponding source when distributing covered binaries. See [third-party notices](THIRD_PARTY_NOTICES.md).

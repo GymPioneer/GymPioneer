@@ -4,7 +4,6 @@
   "private": true,
   "scripts": {
     "start": "react-native start",
-    "android": "react-native run-android",
     "ios": "react-native run-ios",
     "build": "node scripts/bundle.cjs",
     "lint": "eslint .",
@@ -15,7 +14,9 @@
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage --runInBand",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
+    "ios:setup": "bundle config set --local path vendor/bundle && bundle install && cd ios && bundle exec pod install",
+    "ios:build": "xcodebuild -workspace ios/GymPioneer.xcworkspace -scheme GymPioneer -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build"
   },
   "dependencies": {
     "react": "19.3.1",

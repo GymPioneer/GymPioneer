@@ -6,7 +6,7 @@
 
 ## Testing performed
 
-- Android (device, OS and result or reason skipped)
+- Shared checks and iOS bundle
 - iOS (device, OS and result or reason skipped)
 
 ## Breaking changes

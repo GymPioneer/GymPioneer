@@ -11,3 +11,4 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 ### Changed
 
 - Replaced the initial web shell with a blank React Native app for iOS and Android.
+- Focused development and CI on iOS. Preserved the Android project for later.

@@ -9,30 +9,26 @@ Skip the first two commands if already cloned. External contributors should clon
     npm ci
     npm run check
 
-Shared checks and Metro bundles require no phone or environment file. Follow the [React Native setup guide](https://reactnative.dev/docs/set-up-your-environment) for native tools.
+Shared checks and the iOS Metro bundle require no phone or environment file. Follow the [React Native setup guide](https://reactnative.dev/docs/set-up-your-environment) for native tools.
 
-## Android on Windows, macOS or Linux
+## iPhone development on macOS
 
-Install JDK 17 and Android Studio. Set JAVA_HOME and ANDROID_HOME and put platform-tools on PATH. Use SDK Manager for SDK Platform 37.0 (platforms;android-37.0), Build Tools 37.0.0, NDK 28.2.13676358 and CMake 3.22.1. Start an emulator or authorize a test phone. Verify with adb devices.
+Use Xcode 16.1 or newer with an iOS Simulator runtime and command line tools. The deployment target is iOS 15.1. Open Xcode to complete setup and install an iPhone runtime. Use a maintained Ruby and Bundler. Check xcodebuild -version, xcrun simctl list devices available, ruby -v and bundle -v.
 
-Run npm start at the root and npm run android in a second terminal. For compilation alone change to android/ and run ./gradlew :app:assembleDebug on macOS or Linux or ./gradlew.bat :app:assembleDebug in PowerShell. Use the automatically generated local debug key. No release signing is configured.
+After npm ci, run these commands at the repository root.
 
-## iOS on macOS
+    npm run ios:setup
+    npm run ios:build
 
-Install compatible Xcode, command line tools, an iOS simulator runtime, Ruby and Bundler. Open Xcode to complete setup. From the root run
+The first installs the Gemfile dependencies locally and runs CocoaPods. Repeat after native dependency changes. Review and commit Gemfile.lock and ios/Podfile.lock after the first verified Mac setup. The second builds Debug for a generic simulator without signing. It does not launch a device.
 
-    bundle config set --local path vendor/bundle
-    bundle install
-    cd ios
-    bundle exec pod install
-    cd ..
+Start Metro with npm start. In a second terminal run npm run ios. Alternatively open ios/GymPioneer.xcworkspace in Xcode, choose the GymPioneer scheme and an iPhone simulator, then press Run. No App Store credentials are needed for simulator work.
 
-Start npm start at the root and npm run ios in a second terminal. Open ios/GymPioneer.xcworkspace in Xcode after installing pods. Review and commit Gemfile.lock and ios/Podfile.lock after the first verified Mac setup.
+Windows and Linux contributors can run npm run check. Ask a Mac teammate to verify launch on the same commit. Android is deferred and no Android tools are needed.
 
 ## Troubleshooting
 
 - Expect a blank screen. Check Metro and native logs for errors. Stop Metro with Ctrl+C. For stale transforms run npm start -- --reset-cache.
-- If Android cannot find its SDK check ANDROID_HOME or untracked android/local.properties. For Windows path length errors try a shorter checkout path.
 - If Xcode cannot find Node check ios/.xcode.env.local. Reinstall pods after native package changes.
 - If npm ci fails check Node, npm and lockfile versions. Avoid copying node_modules across platforms.
 
@@ -40,6 +36,6 @@ Start npm start at the root and npm run ios in a second terminal. Open ios/GymPi
 
 These are manual recommendations. Verify them in repository settings after the workflow is available.
 
-1. Protect main with a branch ruleset. Require pull requests, at least one independent approval and passing validate, Android and iOS jobs. Block force pushes and restrict deletion and bypass rights.
+1. Protect main with a branch ruleset. Require pull requests, at least one independent approval and passing validate and iOS jobs. Block force pushes and restrict deletion and bypass rights.
 2. Enable Actions with read-only defaults. Enable Discussions, vulnerability alerts, Dependabot security and version updates, and private vulnerability reporting where available.
 3. Confirm a private reporting route works, fill both reporting contacts and assign approved reviewers in CODEOWNERS. Review access with all founders.

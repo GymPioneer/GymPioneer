@@ -1,16 +1,16 @@
 find the local checkout or pull and build a local git repo on my machine in the documents file
 
-# GymPioneer | Open-source mobile app for iPhone and Android
+# GymPioneer | Open-source iPhone app
 
 **For each of the three founders:** Attach this whole file to your coding agent on your own computer. Use your own GitHub account. Copy this message to start.
 
 > Follow HANDOFF.md for my first session. Find or clone GymPioneer, check my GitHub connection and tell me what I can build and test on this computer. Explain everything in plain English. Finish with my setup recap and wait for me.
 
-**For the coding agent:** Perform the first-session instructions now. The prompts after the recap are examples for later. Do not execute them. Build an existing mobile target where possible. If one hasn't been created yet, the correct outcome is a verified checkout and a clear explanation of what is missing. Do not start a migration or invent a successful build.
+**For the coding agent:** Perform the first-session instructions now. The prompts after the recap are examples for later. Do not execute them. Focus on iOS only. Verify what this computer can run and report any missing prerequisites.
 
 ## What we're building together
 
-GymPioneer is a free, community-driven fitness app for **iPhone (iOS)** and **Android phones**. We intend to distribute it through Apple's App Store and Google Play. Our goal is for people to be able to inspect the source, contribute improvements and run their own builds. The phone app is the product. A website is outside the current scope.
+GymPioneer is a free, community-driven fitness app for iPhone. We want people to inspect the source, contribute improvements and run their own builds. We plan to distribute through the Apple App Store. Android is deferred. Keep android/ intact and skip Android setup, features and build checks.
 
 Picture someone between sets, holding a phone in one hand. They want to record what they did and get back to training. Later, they might want to understand how their training and food intake fit together. That context should guide future conversations about the app.
 
@@ -24,9 +24,9 @@ These references explain the vision. They don't establish a backlog or authorize
 
 ### Where the project stands
 
-The repository uses React Native and strict TypeScript. Both the Android project and the iOS project load the same component in src/App.tsx. It returns null on purpose. There are no screens, accounts, services or data yet. The app is at the foundation stage. Check today's checkout for newer work before describing it.
+The repository uses React Native and strict TypeScript. The iOS project loads the root component in src/App.tsx. It returns null on purpose. There are no screens, accounts, services or data yet. The app is at the foundation stage. Check today's checkout for newer work before describing it.
 
-Metro bundles JavaScript for each platform. Android uses Gradle and iOS uses Xcode and CocoaPods. A successful bundle is only one step toward a working phone build. No paid hosted build service is required.
+Metro bundles JavaScript for iOS. Xcode and CocoaPods handle native builds. A successful bundle is only one step toward a working phone build. No paid hosted build service is required.
 
 ### What open source means for us
 
@@ -89,48 +89,35 @@ Read the checkout's instructions, including any applicable AGENTS.md, README.md,
 
 If local work prevents a safe update, report exactly which revision you tested. Never describe an older checkout as current. Don't disturb a running development server or replace a customized dependency installation without checking first.
 
-### 4. Install and verify the mobile checkout
+### 4. Verify the checkout on any computer
 
-From the folder containing package.json, app.json, android/ and ios/, read README.md and docs/DEVELOPMENT.md. If these are missing, check whether the user is on an old branch or in the wrong directory. Don't overwrite work or generate another project.
+Read README.md and docs/DEVELOPMENT.md from the verified repository root. Confirm package.json, app.json, src/App.tsx and ios/ exist. If they are missing, verify the current branch before doing anything else.
 
-Use Node.js 24 LTS (24.15 or newer within 24.x) with npm. Check scripts first. Run npm ci and then npm run check from the root. On Windows use npm.cmd if PowerShell blocks npm.ps1. The clean install replaces node_modules. The checks cover formatting, lint, strict types, Jest and two production JavaScript bundles. They do not install the app on a phone.
+Use Node 24 LTS (24.15 or newer within 24.x) with npm. Inspect scripts, then run npm ci and npm run check. On Windows use npm.cmd if PowerShell blocks npm.ps1. The clean installation replaces node_modules. Preserve customized work and don't regenerate lockfiles to bypass failures.
 
-In one terminal, npm start runs Metro. In another, npm run android targets a running Android emulator or authorized device. For iOS on a compatible Mac, run bundle install from the root, cd ios, bundle exec pod install, then cd .. and npm run ios. See the development guide for prerequisites. Run only the commands appropriate to this machine after checking the next section.
+Report formatting, linting, strict TypeScript, Jest and production iOS bundle results. A successful Metro bundle verifies JavaScript packaging only.
 
-### 5. Check this teammate's mobile development options
+### 5. Check this computer's iOS options
 
-Identify the operating system, CPU architecture, installed tools and available test devices. Explain the practical options for this person. Never assume all three friends own Macs, Android phones or iPhones. Don't install a large SDK or emulator, accept license agreements, change global settings or enroll in a developer program without asking first.
+**Windows or Linux:** Complete the shared checks. Native iOS development needs a Mac with Xcode. Skip local native commands and mark compilation and launch as unverified here. Offer a copyable message for a Mac teammate with the branch, commit and expected result. Don't substitute a web preview or install another platform's SDK.
 
-| Computer | Android development                                                          | Local iOS development                                                                                  |
-| -------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Windows  | Compatible Android SDK and JDK, with an emulator or authorized Android phone | Shared code and platform-independent checks. Use a compatible Mac for native iOS builds and Simulator. |
-| macOS    | Compatible Android SDK and JDK, with an emulator or authorized Android phone | Compatible Xcode and iOS Simulator. A physical iPhone also needs appropriate signing and trust.        |
-| Linux    | Compatible Android SDK and JDK, with an emulator or authorized Android phone | Shared code and platform-independent checks. Use a compatible Mac for native iOS builds and Simulator. |
+**Mac:** Check xcodebuild -version, xcrun simctl list devices available, ruby -v and bundle -v. Look for Xcode 16.1 or newer, command line tools, an iPhone simulator runtime and Bundler. Ask before installing large SDKs, changing system tools, accepting licenses or using a physical device. Follow [development](docs/DEVELOPMENT.md) for details.
 
-**Android checks.** For an Android target, inspect the Gradle wrapper, required Java version and SDK levels. Check installed tools with java -version and adb version where relevant. Check whether an authorized device or Android Virtual Device is available. Don't expose device serial numbers in the recap. Ask before enabling debugging or installing anything on a physical phone.
+### 6. Verify the app on a prepared Mac
 
-**iOS checks.** On a Mac, check xcodebuild -version and xcrun simctl list devices available. Check project-specific tooling such as CocoaPods only when the project requires it. Prefer a simulator for initial verification. On Windows or Linux, say that native iOS validation needs a Mac. Continue useful work on Android or shared code. Don't claim that a missing Mac is an app failure.
-
-**Team workflow.** If only one founder has a Mac, the others can push a task branch and ask that teammate to test the same commit on iOS. Record the commit, device or simulator, OS version, steps and result in the PR. Leave untested platforms clearly marked.
-
-Reference guides when relevant: [React Native environment setup](https://reactnative.dev/docs/set-up-your-environment), [Android Studio](https://developer.android.com/studio/install) and [Xcode](https://developer.apple.com/xcode/). Match instructions to the repository's selected version.
-
-### 6. Build and test existing mobile targets only
-
-1. Review the installation result from step 4. Don't regenerate a lockfile, upgrade dependencies or run automatic fixes to make a check pass.
-2. Review the check results from step 4. State which checks ran, failed or were skipped. Don't edit tracked files to fix unrelated issues.
-3. Use the actual documented debug build command for each supported platform on this machine. Record the working directory and exact successful command so the user can repeat it. Don't guess that npm run android or npm run ios exists.
-4. If a compatible simulator or emulator is available, launch the development app and check the expected initial screen and runtime errors. Use a physical phone only with the owner's permission. Don't uninstall an existing app or erase its data. A running JavaScript server, a successful compilation and a verified app launch are three different results.
-5. Report how to relaunch the app and stop any processes you started. Check git status again. Identify generated or changed files without discarding the user's work. Keep local SDK paths, build output and secrets out of commits.
-6. If a platform cannot run, give the smallest concrete next step. For example, “Android compiled, but I couldn't open it because no emulator or authorized phone was available.” Never mark an untested platform as passing.
+1. Run npm run ios:setup from the root to install project gems and pods. Review generated lockfiles without committing them during onboarding.
+2. Run npm run ios:build to compile the unsigned simulator target. Report the first actionable error if it fails.
+3. Start npm start in one terminal and npm run ios in another. Use an iPhone simulator. If using Xcode, open ios/GymPioneer.xcworkspace. Never install over an existing personal app or erase device data.
+4. Check for an intentionally blank surface, successful Metro load and no startup errors. Record the simulator model, iOS version and commit. Do not claim launch success from compilation alone.
+5. Explain how to restart and stop Metro. Check git status against the initial snapshot. Preserve changes and report any remaining blockers.
 
 ### 7. Keep onboarding separate from a release
 
-Local setup never includes publishing. Do not register bundle IDs, select permanent package names, create store accounts, pay fees, generate production signing keys, upload a build, start TestFlight or Google Play testing, or publish anything. Those decisions need separate authorization.
+Local setup never includes publishing. Do not register bundle IDs, select permanent package names, create store accounts, pay fees, generate production signing keys, upload a build, start TestFlight testing, or publish anything. Those decisions need separate authorization.
 
-Before a future release, the founders should agree on who controls the store accounts, who can sign releases, how access is recovered, how privacy disclosures are verified and how users obtain the matching source. Check [Apple Developer membership](https://developer.apple.com/programs/whats-included/) and [Google Play registration](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en) at that time. A free app can still have distribution costs.
+Before a future release, the founders should agree on who controls the store accounts, who can sign releases, how access is recovered, how privacy disclosures are verified and how users obtain the matching source. Check [Apple Developer membership](https://developer.apple.com/programs/whats-included/) at that time. A free app can still have distribution costs.
 
-For future implementation, review docs/ARCHITECTURE.md, docs/decisions/, GOVERNANCE.md, SECURITY.md, LICENSE and THIRD_PARTY_NOTICES.md. Flag web-specific instructions that need updating later. Keep changes small, preserve accessibility and check native dependencies for both platforms. Don't request camera, location, notification or health permissions without an approved use case.
+For future implementation, review docs/ARCHITECTURE.md, docs/decisions/, GOVERNANCE.md, SECURITY.md, LICENSE and THIRD_PARTY_NOTICES.md. Flag web-specific instructions that need updating later. Keep changes small, preserve accessibility and check native dependencies for iOS. Don't request camera, location, notification or health permissions without an approved use case.
 
 ## Required first-session reply
 
@@ -146,13 +133,11 @@ Give the user a short, friendly recap using actual findings. Fill every line. Us
 >
 > **Your branch** — Current branch, short commit, whether it matches shared main, and any existing local changes.
 >
-> **Project status** — React Native version, shared check results and both bundle results.
->
-> **Android** — Tooling, build result, emulator or phone launch result, and exact restart steps or blocker.
+> **Project status** — React Native version, shared check results and the iOS bundle result.
 >
 > **iPhone** — Tooling, build result, simulator or device launch result, and exact restart steps or blocker.
 >
-> **Your next decision** — Explain which phone target can be tested here and whether another teammate needs to verify the other platform. Don't begin that work.
+> **Your next decision** — Explain whether a teammate needs to verify iOS on a Mac.
 >
 > **What I changed** — Summarize local setup actions, anything still blocked and the smallest next step to resolve it. State whether anything changed on GitHub.
 >
@@ -182,11 +167,11 @@ You can talk to your agent in ordinary language. Copy one prompt at a time. Repl
 
 ### Try the app together
 
-> Check my setup against docs/DEVELOPMENT.md. Show me the commands for my computer. Start Metro and launch the app in an available simulator or emulator. Confirm that the blank surface is intentional, check for runtime errors and explain how to stop it. Don't add a welcome screen.
+> Check my setup against docs/DEVELOPMENT.md. Show me the commands for my computer. On a prepared Mac, start Metro and launch the app in an iPhone simulator. Confirm that the blank surface is intentional, check for runtime errors and explain how to stop it. Don't add a welcome screen.
 
-**Ask a teammate to verify the other platform**
+**Ask a teammate to verify iOS on a Mac**
 
-> Write me a message I can send to a friend asking them to test [branch] at [commit] on [iOS or Android]. Include the exact setup commands from our repo, expected behavior and what to report back. Don't send it for me.
+> Write me a message I can send to a friend asking them to test [branch] at [commit] on an iPhone simulator. Include the exact setup commands from our repo, expected behavior and what to report back. Don't send it for me.
 
 ### A normal day working together
 
@@ -200,7 +185,7 @@ You can talk to your agent in ordinary language. Copy one prompt at a time. Repl
 
 **3. Make the change and let me try it**
 
-> Implement the agreed change only. Follow our project conventions and update relevant tests or docs. Run the checks and show me how to try it on my phone or emulator. Tell me which platforms you actually tested. Don't commit or push yet.
+> Implement the agreed change only. Follow our project conventions and update relevant tests or docs. Run the checks and show me how to try it on an iPhone simulator. Tell me what you actually tested. Don't commit or push yet.
 
 **4. Review what changed**
 
@@ -216,7 +201,7 @@ You can talk to your agent in ordinary language. Copy one prompt at a time. Repl
 
 **7. Ask for a review**
 
-> Open a pull request from my pushed branch into GymPioneer/GymPioneer main. Check for an existing PR first. Use our template, explain why the change matters and list the tests actually run. Include separate Android and iOS results, device or simulator details, and anything still untested. Give me the PR link and wait for review. Don't merge.
+> Open a pull request from my pushed branch into GymPioneer/GymPioneer main. Check for an existing PR first. Use our template, explain why the change matters and list the tests actually run. Include iOS results, device or simulator details, and anything still untested. Give me the PR link and wait for review. Don't merge.
 
 **8. Respond to feedback**
 

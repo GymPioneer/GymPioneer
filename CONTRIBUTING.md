@@ -30,4 +30,4 @@ Only submit material you can license under [AGPL-3.0-only](LICENSE). You retain 
 
 ## Mobile verification
 
-Include the commit tested, device or simulator, OS and launch result for each platform. Mark untested targets explicitly and request help from a teammate. See [first session](HANDOFF.md) for Git prompts.
+Report the commit, iPhone or simulator, iOS version and launch result. If you cannot run Xcode, report your shared checks and ask a Mac teammate to test that commit. Android work is paused. See [first session](HANDOFF.md) for Git prompts.
