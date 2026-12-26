@@ -13,7 +13,7 @@ Shared checks and Metro bundles require no phone or environment file. Follow the
 
 ## Android on Windows, macOS or Linux
 
-Install JDK 17 and Android Studio. Set JAVA_HOME and ANDROID_HOME and put platform-tools on PATH. Use SDK Manager for SDK Platform 37, Build Tools 37.0.0, NDK 28.2.13676358 and CMake 3.22.1. Start an emulator or authorize a test phone. Verify with adb devices.
+Install JDK 17 and Android Studio. Set JAVA_HOME and ANDROID_HOME and put platform-tools on PATH. Use SDK Manager for SDK Platform 37.0 (platforms;android-37.0), Build Tools 37.0.0, NDK 28.2.13676358 and CMake 3.22.1. Start an emulator or authorize a test phone. Verify with adb devices.
 
 Run npm start at the root and npm run android in a second terminal. For compilation alone change to android/ and run ./gradlew :app:assembleDebug on macOS or Linux or ./gradlew.bat :app:assembleDebug in PowerShell. Use the automatically generated local debug key. No release signing is configured.
 
