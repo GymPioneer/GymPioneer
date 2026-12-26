@@ -1,15 +1,13 @@
-# Architecture
+# Mobile architecture
 
-Vite transforms `index.html` and `src/main.tsx`. React mounts in strict mode. `App.tsx` owns the browser router and main landmark. `routes/AppRoutes.tsx` maps the root to a page returning null and unmatched paths to a heading. Tailwind's Vite plugin processes `styles/global.css`, including Preflight for the global reset.
+Android starts in MainApplication and MainActivity. iOS starts in AppDelegate and SceneDelegate. Each host requests the GymPioneer component registered by index.js using app.json. Keep these names aligned. Metro resolves the entry point and Babel transforms TypeScript and JSX.
 
-## Module boundaries
+src/App.tsx returns null. This is intentional. No router, storage, remote service or state library is installed. The smoke test mounts the root with the React Native Jest preset. Native compilation and device launch are separate checks.
 
-- Keep route entry points in `pages/` and URL mappings in `routes/`. Use `layouts/` for shared page structure when needed.
-- Reserve `app/` for shared application setup. Keep the entry point small.
-- Start new domain work in `features/<name>/`. Keep its UI, logic, types and hooks together. Pass data into presentation components and isolate side effects. Avoid imports into another feature's internals.
-- Promote reused components to `components/`, hooks to `hooks/`, shared types to `types/` and pure helpers to `utils/`. Use PascalCase for components and camelCase for functions.
-- Use `assets/` for imported files and `public/` for files that must retain their names. Everything in public is served as-is.
-- Reserve `lib/` for third-party adapters and `services/` for future external boundaries. No backend exists. If introduced, place network calls and response validation behind typed functions. Keep privileged operations and secrets on the server.
-- Keep cross-application smoke tests in `tests/`. Empty folders are tracked with .gitkeep until needed.
+## Where changes belong
 
-Prefer platform APIs and small modules. Before adding a package, check maintenance, bundle impact, peer requirements and license. Use npm, commit the lockfile and update notices with dependency changes. Document significant trade-offs in [decision records](decisions/README.md).
+- Keep native configuration, signing boundaries and platform entry points under android/ and ios/. Prefer shared TypeScript when behavior is identical.
+- Start new work under src/features/ only when approved. Keep feature-specific presentation, hooks, types and logic together. Use PascalCase for components and camelCase for functions.
+- Promote shared UI to components/ or layouts/, shared hooks to hooks/, reusable types to types/ and pure helpers to utils/ under src/. Reserve app/ for composition, lib/ for adapters, assets/ for resources and services/ for future typed service boundaries. Empty folders contain only .gitkeep.
+- Keep privileged operations outside the client. No backend exists. Introduce any future service behind a small typed interface and handle errors at that boundary.
+- Check native permissions, both operating systems, maintenance and licensing before adding dependencies. Commit the npm lockfile. Record consequential decisions in [ADRs](decisions/README.md).

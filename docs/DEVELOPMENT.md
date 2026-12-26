@@ -1,36 +1,45 @@
 # Local development
 
-Install [Git](https://git-scm.com/downloads) and [Node.js 24 LTS](https://nodejs.org/en/download) including npm. Use 24.15.0 or a newer 24.x patch or minor. The lockfile was generated with npm 11.
+Install [Git](https://git-scm.com/downloads) and [Node 24 LTS](https://nodejs.org/en/download) (24.15.0 or newer within 24.x) with npm 11. Use PowerShell or Command Prompt on Windows, Terminal on macOS or a Linux shell. Use npm.cmd if Windows blocks npm.ps1.
 
-- Windows — use Git for Windows and the Node installer. Reopen PowerShell or Command Prompt after installation. If script policy blocks npm, use `npm.cmd`.
-- macOS — install Git via Command Line Tools or the Git installer and Node via the macOS package. Open Terminal.
-- Linux — use your distribution's Git package and an appropriate Node 24 build for your architecture. Check the version before using distribution packages.
+Skip the first two commands if already cloned. External contributors should clone [their fork](../CONTRIBUTING.md).
 
-Check `git --version`, `node --version` and `npm --version`. In an existing checkout skip the first two commands. For contributions clone [your fork](../CONTRIBUTING.md) instead. A clone only includes work already pushed to that remote.
+    git clone https://github.com/GymPioneer/GymPioneer.git
+    cd GymPioneer
+    npm ci
+    npm run check
 
-```sh
-git clone https://github.com/GymPioneer/GymPioneer.git
-cd GymPioneer
-npm ci
-npm run dev
-```
+Shared checks and Metro bundles require no phone or environment file. Follow the [React Native setup guide](https://reactnative.dev/docs/set-up-your-environment) for native tools.
 
-Open the printed address. An empty page at / is expected. Try /missing to check routing. Stop with Ctrl+C. No configuration or accounts are required. Values exposed through Vite are visible in the browser.
+## Android on Windows, macOS or Linux
 
-Run `npm run check` before review. Use `npm run preview` after a successful build. A future static host must serve index.html for unmatched application URLs so browser routing works on reload. Preview is for local inspection.
+Install JDK 17 and Android Studio. Set JAVA_HOME and ANDROID_HOME and put platform-tools on PATH. Use SDK Manager for SDK Platform 37, Build Tools 37.0.0, NDK 28.2.13676358 and CMake 3.22.1. Start an emulator or authorize a test phone. Verify with adb devices.
+
+Run npm start at the root and npm run android in a second terminal. For compilation alone change to android/ and run ./gradlew :app:assembleDebug on macOS or Linux or ./gradlew.bat :app:assembleDebug in PowerShell. Use the automatically generated local debug key. No release signing is configured.
+
+## iOS on macOS
+
+Install compatible Xcode, command line tools, an iOS simulator runtime, Ruby and Bundler. Open Xcode to complete setup. From the root run
+
+    bundle config set --local path vendor/bundle
+    bundle install
+    cd ios
+    bundle exec pod install
+    cd ..
+
+Start npm start at the root and npm run ios in a second terminal. Open ios/GymPioneer.xcworkspace in Xcode after installing pods. Review and commit Gemfile.lock and ios/Podfile.lock after the first verified Mac setup.
 
 ## Troubleshooting
 
-- Missing packages or native binaries — check your Node version and run `npm ci` on the target OS. Avoid copying node_modules between platforms.
-- Lockfile mismatch — pull the matching package files. For intentional dependency edits, run `npm install` and review both files.
-- Port busy — use the URL printed by Vite or pass `npm run dev -- --port 5180`.
-- Formatting failures — run `npm run format` and check the diff. Use LF endings. Match import filename case exactly for Linux CI.
-- Unexpected blank screen — inspect the browser console and terminal, then run `npm test` and `npm run typecheck`.
+- Expect a blank screen. Check Metro and native logs for errors. Stop Metro with Ctrl+C. For stale transforms run npm start -- --reset-cache.
+- If Android cannot find its SDK check ANDROID_HOME or untracked android/local.properties. For Windows path length errors try a shorter checkout path.
+- If Xcode cannot find Node check ios/.xcode.env.local. Reinstall pods after native package changes.
+- If npm ci fails check Node, npm and lockfile versions. Avoid copying node_modules across platforms.
 
 ## Recommended GitHub setup
 
 These are manual recommendations. Verify them in repository settings after the workflow is available.
 
-1. Protect main with a branch ruleset. Require pull requests, at least one independent approval and the passing validate job. Block force pushes and restrict deletion and bypass rights.
+1. Protect main with a branch ruleset. Require pull requests, at least one independent approval and passing validate, Android and iOS jobs. Block force pushes and restrict deletion and bypass rights.
 2. Enable Actions with read-only defaults. Enable Discussions, vulnerability alerts, Dependabot security and version updates, and private vulnerability reporting where available.
 3. Confirm a private reporting route works, fill both reporting contacts and assign approved reviewers in CODEOWNERS. Review access with all founders.

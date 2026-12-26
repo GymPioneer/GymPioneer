@@ -1,8 +1,13 @@
-import { render, screen } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { act, create } from 'react-test-renderer'
 import App from '../src/App'
 
-test('renders an empty home page', () => {
-  render(<App />)
-  expect(screen.getByRole('main').childNodes).toHaveLength(0)
+test('mounts an empty app', async () => {
+  let root: ReturnType<typeof create> | undefined
+  await act(async () => {
+    root = create(<App />)
+  })
+  expect(root?.toJSON()).toBeNull()
+  await act(async () => {
+    root?.unmount()
+  })
 })

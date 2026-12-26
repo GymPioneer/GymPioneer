@@ -2,15 +2,30 @@ import js from '@eslint/js'
 import { defineConfig } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 import hooks from 'eslint-plugin-react-hooks'
-import globals from 'globals'
 
 export default defineConfig(
-  { ignores: ['dist/**', 'coverage/**'] },
+  {
+    ignores: [
+      'dist/**',
+      'coverage/**',
+      'android/**',
+      'ios/**',
+      'vendor/**',
+      'build/**',
+    ],
+  },
   js.configs.recommended,
+  {
+    files: ['*.config.js', 'scripts/*.cjs'],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: { __dirname: 'readonly', process: 'readonly' },
+    },
+  },
   { files: ['**/*.{ts,tsx}'], extends: [tseslint.configs.recommended] },
   {
     files: ['src/**/*.{ts,tsx}'],
-    languageOptions: { globals: globals.browser },
+
     extends: [hooks.configs.flat.recommended],
   },
 )

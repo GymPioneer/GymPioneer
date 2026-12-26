@@ -3,3 +3,7 @@ coverage/
 package-lock.json
 LICENSE
 CODE_OF_CONDUCT.md
+android/
+ios/
+vendor/
+build/

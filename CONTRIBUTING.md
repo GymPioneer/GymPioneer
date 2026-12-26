@@ -27,3 +27,7 @@ Read the [code of conduct](CODE_OF_CONDUCT.md). Search existing issues before op
 6. Open a pull request from your fork to upstream `main`. Complete the template, link the issue and include validation results. Respond to review comments by pushing updates to the same branch. The proposed review policy requires passing CI and an independent maintainer approval.
 
 Only submit material you can license under [AGPL-3.0-only](LICENSE). You retain your rights and agree to distribute contributions under those terms. Identify separately licensed third-party material and preserve its notices.
+
+## Mobile verification
+
+Include the commit tested, device or simulator, OS and launch result for each platform. Mark untested targets explicitly and request help from a teammate. See [first session](HANDOFF.md) for Git prompts.

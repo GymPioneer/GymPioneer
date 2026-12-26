@@ -6,6 +6,9 @@
 
 ## Testing performed
 
+- Android (device, OS and result or reason skipped)
+- iOS (device, OS and result or reason skipped)
+
 ## Breaking changes
 
 ## Documentation changes

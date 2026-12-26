@@ -1,46 +1,38 @@
 # GymPioneer
 
-GymPioneer is in initial development. The mission is to build a free, community-driven fitness application that anyone can inspect, modify and run without a paid service.
+A free, community-driven fitness app for iOS and Android in initial development. The app opens to an intentionally blank surface. No features, account, backend, analytics or hosted build service are required.
 
-The current application renders an intentionally blank home page. Unknown paths show "Page not found". There are no product features, accounts, backend services or tracking.
+**New teammate?** Give [HANDOFF.md](HANDOFF.md) to your coding agent or follow the [development guide](docs/DEVELOPMENT.md).
 
-## Run locally
+## Start locally
 
-Install Git and Node.js 24 LTS (24.15.0 or newer within 24.x) with npm. From the repository root run
+Install Git, Node.js 24 LTS (24.15.0 or newer within 24.x) and npm. From the repository root run
 
-```sh
-npm ci
-npm run dev
-```
+    npm ci
+    npm run check
 
-Open the local URL Vite prints. No environment file is required. See [development](docs/DEVELOPMENT.md) for platform setup and troubleshooting.
+Set up your [native toolchain](docs/DEVELOPMENT.md) first. Start Metro with `npm start`. In a second terminal run `npm run android` with an Android emulator open, or `npm run ios` on a Mac after installing pods.
 
-## Commands
+## Development commands
 
-| Command                                   | Purpose                                                            |
-| ----------------------------------------- | ------------------------------------------------------------------ |
-| `npm run dev`                             | Start Vite with live updates                                       |
-| `npm run build`                           | Generate production assets in `dist/`                              |
-| `npm run preview`                         | Serve the last build locally                                       |
-| `npm run lint` / `npm run lint:fix`       | Check ESLint rules or apply safe fixes                             |
-| `npm run format` / `npm run format:check` | Write or verify Prettier formatting                                |
-| `npm run typecheck`                       | Check strict TypeScript without emitting files                     |
-| `npm run test` / `npm run test:watch`     | Run the smoke test once or watch changes                           |
-| `npm run test:coverage`                   | Generate a coverage report                                         |
-| `npm run check`                           | Check formatting, lint, types, tests and production build in order |
+| Command                                    | Purpose                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------- |
+| npm run check                              | Format check, ESLint, strict TypeScript, Jest and both JavaScript bundles |
+| npm run build                              | Generate production Metro bundles in build/android and build/ios          |
+| npm test                                   | Run the blank-root smoke test                                             |
+| npm run test:watch / npm run test:coverage | Watch changes or collect coverage                                         |
+| npm run lint / npm run lint:fix            | Inspect or fix lint issues                                                |
+| npm run format / npm run format:check      | Write or check formatting                                                 |
+| npm run typecheck                          | Check TypeScript without emitting files                                   |
+
+Native compilation requires the respective platform toolchain. This repository has no production signing or store deployment configured.
 
 ## Project map
 
-- `src/` contains React, TypeScript, React Router and Tailwind CSS. See [architecture](docs/ARCHITECTURE.md).
-- `public/` holds static files copied unchanged by Vite.
-- `tests/` uses Vitest, jsdom and React Testing Library.
-- `.github/` contains GitHub Actions CI, Dependabot and contribution templates.
-- `docs/` contains the [roadmap](docs/ROADMAP.md) and [decision records](docs/decisions/README.md).
+React Native and React share TypeScript code in src/. Native startup lives in android/ and ios/. Metro and Babel process the entry point in index.js. tests/ contains Jest tests. .github/ holds collaboration templates and CI.
 
-## Participate
-
-Read the [contribution guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and [proposed governance](GOVERNANCE.md). Report vulnerabilities privately using [SECURITY.md](SECURITY.md).
+Read the [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), [contribution guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and [proposed governance](GOVERNANCE.md). Follow [SECURITY.md](SECURITY.md) for private reporting.
 
 ## License
 
-Project code is licensed under the [GNU Affero General Public License version 3 only](LICENSE) (AGPL-3.0-only). When running a modified version over a network, offer interacting users access to its corresponding source as required by section 13. See [third-party notices](THIRD_PARTY_NOTICES.md) for separately licensed material.
+Project code is licensed under the [GNU Affero General Public License version 3 only](LICENSE) (AGPL-3.0-only). Keep the license and provide corresponding source when distributing covered binaries. Review [third-party notices](THIRD_PARTY_NOTICES.md) before redistribution.

@@ -1,2 +1,5 @@
 * text=auto eol=lf
 LICENSE -text
+*.jar binary
+*.bat text eol=crlf
+android/gradlew text eol=lf

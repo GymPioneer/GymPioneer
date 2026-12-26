@@ -1,20 +1,84 @@
 # Third-party notices
 
-The [lockfile](package-lock.json) identifies exact versions. The direct dependencies were checked against their installed license metadata. The following permissive terms are compatible with this project's AGPL-3.0-only use. Third-party code retains its own terms.
+Upstream components retain their licenses. The npm lockfile records versions. All direct npm dependencies declare MIT except TypeScript ([Apache-2.0](licenses/Apache-2.0.txt)). These permissive licenses allow use with AGPL-3.0-only while preserving notices.
 
-| Packages                                                                         | Purpose                                                        | License    |
-| -------------------------------------------------------------------------------- | -------------------------------------------------------------- | ---------- |
-| react, react-dom, react-router                                                   | Rendering and browser routing                                  | MIT        |
-| vite, @vitejs/plugin-react                                                       | Development server, React transforms and build                 | MIT        |
-| tailwindcss, @tailwindcss/vite                                                   | CSS reset, utilities and compilation                           | MIT        |
-| typescript                                                                       | Static checking                                                | Apache-2.0 |
-| @types/node, @types/react, @types/react-dom                                      | Tooling and React declarations                                 | MIT        |
-| eslint, @eslint/js, typescript-eslint, eslint-plugin-react-hooks, globals        | Static analysis, TypeScript parsing, hooks and browser globals | MIT        |
-| prettier                                                                         | Formatting                                                     | MIT        |
-| vitest, @vitest/coverage-v8, jsdom, @testing-library/react, @testing-library/dom | Tests, coverage, DOM simulation and queries                    | MIT        |
+- React and React Native provide rendering and native bindings.
+- The Community CLI, Babel, Metro and React Native presets handle development and bundling.
+- TypeScript and declarations check types. ESLint, typescript-eslint, the Hooks plugin and Prettier check code quality. Jest and React Test Renderer exercise the root.
+- Native scaffolding adapts the React Native Community template 0.89.1. Changes include identifiers, blank launch UI, debug networking and signing defaults.
+- The Gradle wrapper uses [Apache-2.0](licenses/Apache-2.0.txt). Android SDK and Xcode are external platform tools with separate terms.
+- The [Contributor Covenant](CODE_OF_CONDUCT.md) is separately attributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-Keep MIT copyright and permission notices with copies or substantial portions. The build includes [runtime and CSS notices](public/THIRD_PARTY_LICENSES.txt). Refresh these from installed package licenses whenever dependencies change. Review transitive and bundled code before redistribution.
+Keep copyright and permission notices. Preserve applicable NOTICE files and identify modifications to Apache-licensed files. Before shipping binaries inventory transitive npm, Gradle and CocoaPods dependencies, include their required licenses and provide corresponding source.
 
-TypeScript is a development tool. If redistributing it, include the [Apache 2.0 license](https://www.apache.org/licenses/LICENSE-2.0), preserve required notices including applicable NOTICE content, and mark modified files. Review tool licenses separately if distributing the toolchain.
+## Community template
 
-The [Contributor Covenant](CODE_OF_CONDUCT.md) is separately attributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Preserve attribution and identify changes.
+MIT License
+
+Copyright (c) 2018 react-native-community
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## React
+
+MIT License
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## React Native
+
+MIT License
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

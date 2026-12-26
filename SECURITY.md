@@ -14,4 +14,4 @@ Maintainers should acknowledge privately, restrict access to the response team, 
 
 ## Client configuration
 
-Browser code and bundled values, including `VITE_*` variables, are public. Keep secrets out of the frontend, local examples and Git history. If a credential leaks, revoke or rotate it immediately and notify maintainers privately.
+App bundles can be inspected. Keep secrets, signing keys, provisioning profiles and personal records out of code, reports and Git. Revoke exposed credentials immediately and notify maintainers privately.
