@@ -9,33 +9,31 @@ Skip the first two commands if already cloned. External contributors should clon
     npm ci
     npm run check
 
-Shared checks and the iOS Metro bundle require no phone or environment file. Follow the [React Native setup guide](https://reactnative.dev/docs/set-up-your-environment) for native tools.
+## Test on an iPhone from Windows, macOS or Linux
 
-## iPhone development on macOS
+The initial checks work without an Expo account. For a physical iPhone, [Expo requires matching sign-ins](https://docs.expo.dev/get-started/start-developing/). Each developer uses a separate personal account. Sign in privately on the PC with npx expo login and verify it with npx expo whoami. Install the current Expo Go on the iPhone and sign in there too.
 
-Use Xcode 16.1 or newer with an iOS Simulator runtime and command line tools. The deployment target is iOS 15.1. Open Xcode to complete setup and install an iPhone runtime. Use a maintained Ruby and Bundler. Check xcodebuild -version, xcrun simctl list devices available, ruby -v and bundle -v.
+Connect both devices to one trusted local network. Start npm start and scan the QR code using the iPhone Camera. Choose Expo Go and allow local network access. Watch Metro finish bundling. An empty screen is expected once loading completes. Edit src/App.tsx when ready to work. Fast Refresh normally applies saved edits automatically. Keep the PC awake. Stop with Ctrl+C.
 
-After npm ci, run these commands at the repository root.
-
-    npm run ios:setup
-    npm run ios:build
-
-The first installs the Gemfile dependencies locally and runs CocoaPods. Repeat after native dependency changes. Review and commit Gemfile.lock and ios/Podfile.lock after the first verified Mac setup. The second builds Debug for a generic simulator without signing. It does not launch a device.
-
-Start Metro with npm start. In a second terminal run npm run ios. Alternatively open ios/GymPioneer.xcworkspace in Xcode, choose the GymPioneer scheme and an iPhone simulator, then press Run. No App Store credentials are needed for simulator work.
-
-Windows and Linux contributors can run npm run check. Ask a Mac teammate to verify launch on the same commit. Android is deferred and no Android tools are needed.
+On future days, sync your branch, run npm ci if dependencies changed and use npm start. On PowerShell use npm.cmd start if script execution is blocked. No Xcode, signing key, Android SDK, hosted build or paid Apple account is needed.
 
 ## Troubleshooting
 
-- Expect a blank screen. Check Metro and native logs for errors. Stop Metro with Ctrl+C. For stale transforms run npm start -- --reset-cache.
-- If Xcode cannot find Node check ios/.xcode.env.local. Reinstall pods after native package changes.
-- If npm ci fails check Node, npm and lockfile versions. Avoid copying node_modules across platforms.
+- QR code not visible — run npm start interactively in your own terminal. Use the Camera app on iPhone. Avoid sharing the QR or development URL publicly.
+- Account error — compare npx expo whoami with the profile in Expo Go. GitHub credentials are separate.
+- Connection timeout — check local network access for Expo Go and use a trusted network without guest isolation. Allow Node.js through Windows Firewall on private networks only. Keep the firewall enabled.
+- Version mismatch — update Expo Go, run npx expo install --check and check [Expo Go compatibility](https://expo.dev/go). Coordinate dependency upgrades with the team.
+- Stale JavaScript — stop the old server and run npm start -- --clear. Check the terminal and Expo Go for errors.
+- New native library — verify that Expo Go includes its native code before adding it. Otherwise discuss a development build first. Never use production credentials during setup.
+
+## Dependency maintenance
+
+The npm overrides select patched versions of glob, minimatch and parse5 for transitive tooling. Recheck them during SDK and Jest updates. Remove each override when the upstream packages resolve to patched versions on their own. Verify with npm ci, npm ls --all, npm audit, npx expo install --check and npm run check.
 
 ## Recommended GitHub setup
 
 These are manual recommendations. Verify them in repository settings after the workflow is available.
 
-1. Protect main with a branch ruleset. Require pull requests, at least one independent approval and passing validate and iOS jobs. Block force pushes and restrict deletion and bypass rights.
+1. Protect main with a branch ruleset. Require pull requests, at least one independent approval and a passing validate job. Block force pushes and restrict deletion and bypass rights.
 2. Enable Actions with read-only defaults. Enable Discussions, vulnerability alerts, Dependabot security and version updates, and private vulnerability reporting where available.
 3. Confirm a private reporting route works, fill both reporting contacts and assign approved reviewers in CODEOWNERS. Review access with all founders.

@@ -1,6 +1,6 @@
 find the local checkout or pull and build a local git repo on my machine in the documents file
 
-# GymPioneer | Open-source iPhone app
+# GymPioneer | Build an open-source iPhone app from Windows
 
 **For each of the three founders:** Attach this whole file to your coding agent on your own computer. Use your own GitHub account. Copy this message to start.
 
@@ -10,7 +10,7 @@ find the local checkout or pull and build a local git repo on my machine in the 
 
 ## What we're building together
 
-GymPioneer is a free, community-driven fitness app for iPhone. We want people to inspect the source, contribute improvements and run their own builds. We plan to distribute through the Apple App Store. Android is deferred. Keep android/ intact and skip Android setup, features and build checks.
+GymPioneer is a free, community-driven fitness app for iPhone. We want people to inspect the source, contribute improvements and run their own builds. We plan to distribute through the Apple App Store. Android is deferred. Keep deferred/android/ intact and skip Android setup, features and build checks.
 
 Picture someone between sets, holding a phone in one hand. They want to record what they did and get back to training. Later, they might want to understand how their training and food intake fit together. That context should guide future conversations about the app.
 
@@ -24,9 +24,9 @@ These references explain the vision. They don't establish a backlog or authorize
 
 ### Where the project stands
 
-The repository uses React Native and strict TypeScript. The iOS project loads the root component in src/App.tsx. It returns null on purpose. There are no screens, accounts, services or data yet. The app is at the foundation stage. Check today's checkout for newer work before describing it.
+The repository uses Expo SDK 58, React Native and strict TypeScript. Expo Go loads the root component in src/App.tsx. It returns null on purpose. There are no screens, accounts, services or data yet. The app is at the foundation stage. Check today's checkout for newer work before describing it.
 
-Metro bundles JavaScript for iOS. Xcode and CocoaPods handle native builds. A successful bundle is only one step toward a working phone build. No paid hosted build service is required.
+Expo Go runs our JavaScript inside an existing iPhone app. Windows can run the development server, tests and iOS export. A Mac is unnecessary for this workflow. A signed standalone app is a later milestone.
 
 ### What open source means for us
 
@@ -89,27 +89,25 @@ Read the checkout's instructions, including any applicable AGENTS.md, README.md,
 
 If local work prevents a safe update, report exactly which revision you tested. Never describe an older checkout as current. Don't disturb a running development server or replace a customized dependency installation without checking first.
 
-### 4. Verify the checkout on any computer
+### 4. Prepare the Windows checkout
 
-Read README.md and docs/DEVELOPMENT.md from the verified repository root. Confirm package.json, app.json, src/App.tsx and ios/ exist. If they are missing, verify the current branch before doing anything else.
+Read README.md and docs/DEVELOPMENT.md. Confirm package.json, app.json, index.js and src/App.tsx exist. Expo manages the native runtime. Do not create an ios/ folder or run prebuild, CocoaPods, EAS Build or Xcode setup. Leave deferred/android/ alone.
 
-Use Node 24 LTS (24.15 or newer within 24.x) with npm. Inspect scripts, then run npm ci and npm run check. On Windows use npm.cmd if PowerShell blocks npm.ps1. The clean installation replaces node_modules. Preserve customized work and don't regenerate lockfiles to bypass failures.
+Use Node.js 24 LTS (24.15 or newer within 24.x) and npm. Inspect the scripts, then run npm ci and npm run check. On Windows use npm.cmd or npx.cmd if PowerShell blocks scripts. Preserve the lockfile and report failed steps. The checks cover formatting, lint, strict types, Jest and an Expo iOS export. An export alone cannot verify a phone launch.
 
-Report formatting, linting, strict TypeScript, Jest and production iOS bundle results. A successful Metro bundle verifies JavaScript packaging only.
+### 5. Pair this PC with this teammate's iPhone
 
-### 5. Check this computer's iOS options
+1. Explain that each teammate uses their own GitHub account for source code and their own Expo account for iPhone previews. These accounts are independent. Never ask for passwords or one-time codes in chat.
+2. Ask the user to install or update [Expo Go](https://apps.apple.com/app/expo-go/id982107779) on the iPhone and connect it to the same trusted Wi-Fi as the PC. No paid Apple developer membership is required.
+3. Check the current Expo CLI identity with npx expo whoami. If necessary, have the user run npx expo login privately in their terminal. Sign in to Expo Go on the iPhone with that same Expo account. Never switch accounts without asking.
+4. Start npm start in a visible terminal at the repository root. Leave it open. If you cannot show the QR code, give the user the exact folder and command to run locally. Avoid duplicate servers. Use the LAN address, not localhost, for the phone.
+5. Have the user scan the terminal QR code with the iPhone Camera, open Expo Go and allow local network access. Keep the QR code private. Do not disable firewall protection or expose the project over a tunnel without permission.
 
-**Windows or Linux:** Complete the shared checks. Native iOS development needs a Mac with Xcode. Skip local native commands and mark compilation and launch as unverified here. Offer a copyable message for a Mac teammate with the branch, commit and expected result. Don't substitute a web preview or install another platform's SDK.
+### 6. Verify what actually works
 
-**Mac:** Check xcodebuild -version, xcrun simctl list devices available, ruby -v and bundle -v. Look for Xcode 16.1 or newer, command line tools, an iPhone simulator runtime and Bundler. Ask before installing large SDKs, changing system tools, accepting licenses or using a physical device. Follow [development](docs/DEVELOPMENT.md) for details.
+Check Metro for an iOS bundle request and errors. Ask whether the user sees the blank screen after loading, with no error overlay. Do not add a demo message to prove it. If you cannot see the phone and the user hasn't confirmed the result, say "iPhone launch unverified" in the recap. If the phone is unavailable, finish the remaining checks anyway.
 
-### 6. Verify the app on a prepared Mac
-
-1. Run npm run ios:setup from the root to install project gems and pods. Review generated lockfiles without committing them during onboarding.
-2. Run npm run ios:build to compile the unsigned simulator target. Report the first actionable error if it fails.
-3. Start npm start in one terminal and npm run ios in another. Use an iPhone simulator. If using Xcode, open ios/GymPioneer.xcworkspace. Never install over an existing personal app or erase device data.
-4. Check for an intentionally blank surface, successful Metro load and no startup errors. Record the simulator model, iOS version and commit. Do not claim launch success from compilation alone.
-5. Explain how to restart and stop Metro. Check git status against the initial snapshot. Preserve changes and report any remaining blockers.
+Use [troubleshooting](docs/DEVELOPMENT.md) for Wi-Fi, firewall, account or SDK mismatch issues. Explain Fast Refresh, how to restart with npm start and how to stop with Ctrl+C. Check git status again and preserve all existing work. Report any generated files.
 
 ### 7. Keep onboarding separate from a release
 
@@ -117,7 +115,7 @@ Local setup never includes publishing. Do not register bundle IDs, select perman
 
 Before a future release, the founders should agree on who controls the store accounts, who can sign releases, how access is recovered, how privacy disclosures are verified and how users obtain the matching source. Check [Apple Developer membership](https://developer.apple.com/programs/whats-included/) at that time. A free app can still have distribution costs.
 
-For future implementation, review docs/ARCHITECTURE.md, docs/decisions/, GOVERNANCE.md, SECURITY.md, LICENSE and THIRD_PARTY_NOTICES.md. Flag web-specific instructions that need updating later. Keep changes small, preserve accessibility and check native dependencies for iOS. Don't request camera, location, notification or health permissions without an approved use case.
+For future implementation, review docs/ARCHITECTURE.md, docs/decisions/, GOVERNANCE.md, SECURITY.md, LICENSE and THIRD_PARTY_NOTICES.md. Check Expo Go compatibility before adding any native module. Keep changes small, preserve accessibility and check native dependencies for iOS. Don't request camera, location, notification or health permissions without an approved use case.
 
 ## Required first-session reply
 
@@ -133,11 +131,11 @@ Give the user a short, friendly recap using actual findings. Fill every line. Us
 >
 > **Your branch** — Current branch, short commit, whether it matches shared main, and any existing local changes.
 >
-> **Project status** — React Native version, shared check results and the iOS bundle result.
+> **Project status** — Expo SDK and React Native versions, shared checks and iOS export result.
 >
-> **iPhone** — Tooling, build result, simulator or device launch result, and exact restart steps or blocker.
+> **iPhone** — Expo sign-in status, Metro status, QR scan and confirmed or unverified iPhone launch. Include restart steps.
 >
-> **Your next decision** — Explain whether a teammate needs to verify iOS on a Mac.
+> **Your next decision** — Explain the smallest step still needed to test on this iPhone.
 >
 > **What I changed** — Summarize local setup actions, anything still blocked and the smallest next step to resolve it. State whether anything changed on GitHub.
 >
@@ -167,11 +165,11 @@ You can talk to your agent in ordinary language. Copy one prompt at a time. Repl
 
 ### Try the app together
 
-> Check my setup against docs/DEVELOPMENT.md. Show me the commands for my computer. On a prepared Mac, start Metro and launch the app in an iPhone simulator. Confirm that the blank surface is intentional, check for runtime errors and explain how to stop it. Don't add a welcome screen.
+> Check my setup against docs/DEVELOPMENT.md. Show me the commands for my computer. Start Expo Go mode on my PC and help me scan the QR code on my iPhone. Confirm that the blank surface is intentional, check for runtime errors and explain how to stop it. Don't add a welcome screen.
 
-**Ask a teammate to verify iOS on a Mac**
+**Ask a teammate to verify an iPhone preview**
 
-> Write me a message I can send to a friend asking them to test [branch] at [commit] on an iPhone simulator. Include the exact setup commands from our repo, expected behavior and what to report back. Don't send it for me.
+> Write me a message I can send to a friend asking them to test [branch] at [commit] in Expo Go on an iPhone. Include the exact setup commands from our repo, expected behavior and what to report back. Don't send it for me.
 
 ### A normal day working together
 
@@ -185,7 +183,7 @@ You can talk to your agent in ordinary language. Copy one prompt at a time. Repl
 
 **3. Make the change and let me try it**
 
-> Implement the agreed change only. Follow our project conventions and update relevant tests or docs. Run the checks and show me how to try it on an iPhone simulator. Tell me what you actually tested. Don't commit or push yet.
+> Implement the agreed change only. Follow our project conventions and update relevant tests or docs. Run the checks and show me how to try it in Expo Go on an iPhone. Tell me what you actually tested. Don't commit or push yet.
 
 **4. Review what changed**
 
@@ -201,7 +199,7 @@ You can talk to your agent in ordinary language. Copy one prompt at a time. Repl
 
 **7. Ask for a review**
 
-> Open a pull request from my pushed branch into GymPioneer/GymPioneer main. Check for an existing PR first. Use our template, explain why the change matters and list the tests actually run. Include iOS results, device or simulator details, and anything still untested. Give me the PR link and wait for review. Don't merge.
+> Open a pull request from my pushed branch into GymPioneer/GymPioneer main. Check for an existing PR first. Use our template, explain why the change matters and list the tests actually run. Include iOS results, Expo Go and iOS versions, and anything still untested. Give me the PR link and wait for review. Don't merge.
 
 **8. Respond to feedback**
 

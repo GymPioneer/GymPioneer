@@ -3,9 +3,9 @@
 Upstream components retain their licenses. The npm lockfile records versions. All direct npm dependencies declare MIT except TypeScript ([Apache-2.0](licenses/Apache-2.0.txt)). These permissive licenses allow use with AGPL-3.0-only while preserving notices.
 
 - React and React Native provide rendering and native bindings.
-- The Community CLI, Babel, Metro and React Native presets handle development and bundling.
+- Expo CLI, Babel, Metro and Expo presets handle development and bundling.
 - TypeScript and declarations check types. ESLint, typescript-eslint, the Hooks plugin and Prettier check code quality. Jest and React Test Renderer exercise the root.
-- Native scaffolding adapts the React Native Community template 0.89.1. Changes include identifiers, blank launch UI, debug networking and signing defaults.
+- The deferred Android scaffold adapts the React Native Community template 0.89.1. Changes include identifiers, blank launch UI, debug networking and signing defaults.
 - The Gradle wrapper uses [Apache-2.0](licenses/Apache-2.0.txt). Android SDK and Xcode are external platform tools with separate terms.
 - The [Contributor Covenant](CODE_OF_CONDUCT.md) is separately attributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
@@ -64,6 +64,30 @@ SOFTWARE.
 MIT License
 
 Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## Expo
+
+The MIT License (MIT)
+
+Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

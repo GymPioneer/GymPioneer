@@ -7,3 +7,5 @@ android/
 ios/
 vendor/
 build/
+.expo/
+deferred/

@@ -7,8 +7,9 @@ export default defineConfig(
   {
     ignores: [
       'dist/**',
+      '.expo/**',
       'coverage/**',
-      'android/**',
+      'deferred/**',
       'ios/**',
       'vendor/**',
       'build/**',

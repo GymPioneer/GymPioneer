@@ -37,3 +37,7 @@ Pods/
 vendor/bundle/
 .bundle/
 .metro-health-check*
+
+.expo/
+/ios/
+expo-env.d.ts

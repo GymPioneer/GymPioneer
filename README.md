@@ -1,54 +1,49 @@
 # GymPioneer
 
-GymPioneer is a free, open-source fitness app in initial development for **iPhone**. The React Native root intentionally renders nothing. There are no fitness features, accounts, backend services or trackers.
+A free, open-source fitness app for iPhone in initial development. The app intentionally renders a blank screen. There are no product features, accounts inside the app, trackers or backend services.
 
-**iOS is the only active target.** The Android project stays in the repository for later. You don't need Android tools to contribute.
+**Develop on Windows and test on a real iPhone.** The project uses Expo SDK 58, React Native, React and strict TypeScript. Expo Go supplies the native runtime. No Mac, Xcode, paid Apple membership or hosted build is needed for this preview.
 
-## First session
+## First run
 
-Give [HANDOFF.md](HANDOFF.md) to your coding agent for guided setup, GitHub verification and beginner Git prompts. For manual setup see [development](docs/DEVELOPMENT.md).
+1. Install Git, Node.js 24 LTS (24.15 or newer in 24.x) with npm, and [Expo Go on your iPhone](https://apps.apple.com/app/expo-go/id982107779).
+2. Connect both devices to the same trusted Wi-Fi. If you already have a checkout, open it and skip the first two commands.
 
-### All contributors
+   ```sh
+   git clone https://github.com/GymPioneer/GymPioneer.git
+   cd GymPioneer
+   npm ci
+   npx expo login
+   npm start
+   ```
 
-Install Git, Node.js 24 LTS (24.15.0 or newer within 24.x) and npm. Run these commands from the checkout root on macOS, Windows or Linux.
+3. Sign in to Expo Go with the **same personal Expo account** used by the CLI. Each teammate uses their own account. Open the iPhone Camera, scan the terminal QR code and tap the Expo Go prompt. Allow local network access.
+4. Wait for Metro to finish bundling. A blank surface without an error overlay is expected. Save a source edit to use Fast Refresh. Keep the terminal open during testing. Press Ctrl+C to stop.
 
-    npm ci
-    npm run check
-
-The checks cover Prettier, ESLint, strict TypeScript, Jest and the production iOS JavaScript bundle. Windows and Linux can run these checks. Native compilation and Simulator require macOS.
-
-### Launch on an iPhone simulator
-
-Install Xcode with an iOS runtime, Ruby and Bundler. On the Mac, run
-
-    npm run ios:setup
-    npm start
-
-Leave Metro running. In a second terminal at the repository root run
-
-    npm run ios
-
-Expect an empty surface without a React Native error overlay. For Xcode debugging open ios/GymPioneer.xcworkspace after setup. No paid developer account or production signing key is needed for simulator builds.
+See [Expo's iPhone sign-in instructions](https://docs.expo.dev/get-started/start-developing/), the [Windows troubleshooting guide](docs/DEVELOPMENT.md) and [HANDOFF.md](HANDOFF.md) for coding agents and beginner Git prompts.
 
 ## Commands
 
-| Command                                    | Purpose                                                            |
-| ------------------------------------------ | ------------------------------------------------------------------ |
-| npm run ios:setup                          | Install Ruby dependencies and CocoaPods on macOS                   |
-| npm run ios:build                          | Compile an unsigned Debug simulator build without launching        |
-| npm run build                              | Write the production JavaScript bundle to build/ios/index.jsbundle |
-| npm test                                   | Run the root smoke test                                            |
-| npm run test:watch / npm run test:coverage | Watch tests or collect coverage                                    |
-| npm run lint / npm run lint:fix            | Inspect or fix lint issues                                         |
-| npm run format / npm run format:check      | Write or check formatting                                          |
-| npm run typecheck                          | Check TypeScript without emitting files                            |
+| Command                                    | Purpose                                             |
+| ------------------------------------------ | --------------------------------------------------- |
+| npm start                                  | Show the Expo Go QR code on the local network       |
+| npm run ios                                | Open Expo Go in an optional Mac simulator           |
+| npm run check                              | Check formatting, lint, types, tests and iOS export |
+| npm run build                              | Export the iOS JavaScript and assets into dist/     |
+| npm test                                   | Mount the blank root using Jest                     |
+| npm run test:watch / npm run test:coverage | Watch tests or collect coverage                     |
+| npm run lint / npm run lint:fix            | Inspect or fix lint issues                          |
+| npm run format / npm run format:check      | Write or check formatting                           |
+| npm run typecheck                          | Check strict TypeScript                             |
+
+GitHub Actions runs the shared checks. The export does not create a signed iPhone app. Expo Go supports the native modules included in its runtime. Custom native modules and store distribution require a separate native build workflow.
 
 ## Project map
 
-index.js registers src/App.tsx. The Xcode project lives in ios/. tests/ contains Jest checks. GitHub Actions validates changes and compiles the simulator target without publishing. See the [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md) and [decisions](docs/decisions/README.md).
+index.js registers src/App.tsx. app.json configures Expo. tests/ contains the smoke test. The Android scaffold is parked in deferred/android/ for later. See [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md) and [decisions](docs/decisions/README.md).
 
 ## Contributing and licensing
 
 Read the [contribution guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and [proposed governance](GOVERNANCE.md). Follow [SECURITY.md](SECURITY.md) for private reporting.
 
-Project code uses [GNU AGPL version 3 only](LICENSE) (AGPL-3.0-only). Preserve the license and provide corresponding source when distributing covered binaries. See [third-party notices](THIRD_PARTY_NOTICES.md).
+Project code uses [GNU AGPL version 3 only](LICENSE) (AGPL-3.0-only). Keep the license and provide corresponding source when distributing covered binaries. See [third-party notices](THIRD_PARTY_NOTICES.md).

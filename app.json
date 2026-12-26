@@ -1,4 +1,9 @@
 {
-  "name": "GymPioneer",
-  "displayName": "GymPioneer"
+  "expo": {
+    "name": "GymPioneer",
+    "slug": "gympioneer",
+    "version": "0.0.1",
+    "platforms": ["ios"],
+    "ios": { "bundleIdentifier": "com.gympioneer" }
+  }
 }

@@ -2,4 +2,4 @@
 LICENSE -text
 *.jar binary
 *.bat text eol=crlf
-android/gradlew text eol=lf
+deferred/android/gradlew text eol=lf

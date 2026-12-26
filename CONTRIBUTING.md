@@ -30,4 +30,4 @@ Only submit material you can license under [AGPL-3.0-only](LICENSE). You retain 
 
 ## Mobile verification
 
-Report the commit, iPhone or simulator, iOS version and launch result. If you cannot run Xcode, report your shared checks and ask a Mac teammate to test that commit. Android work is paused. See [first session](HANDOFF.md) for Git prompts.
+Report the commit, iPhone or simulator, iOS version and launch result. Use Expo Go on iPhone. If a device is unavailable, report the shared checks and ask a teammate to scan the QR code from their own checkout. Android work is paused. See [first session](HANDOFF.md) for Git prompts.
