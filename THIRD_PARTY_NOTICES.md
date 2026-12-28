@@ -106,3 +106,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+- [Free Exercise DB](https://github.com/yuhonas/free-exercise-db) supplies the public-domain JSON under the Unlicense. The app bundles the text data only.
+- Ionicons, Expo SQLite, Expo FileSystem, Expo Sharing, Expo DocumentPicker, Expo Font, Expo Haptics, Expo LinearGradient, Expo KeepAwake, React Native Safe Area Context and Zod use MIT licenses.

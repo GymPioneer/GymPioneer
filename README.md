@@ -1,6 +1,8 @@
 # GymPioneer · iOS
 
-Main GymPioneer repository and iPhone starter. The blank shell contains the GymPioneer wordmark and a source link.
+GymPioneer is an offline iPhone workout tracker. Build routines, schedule training days, log sets and rest times, and review progress. The library includes 897 exercises. Workout data stays on your device and can be backed up from Tools.
+
+See the [architecture](docs/ARCHITECTURE.md) and [feature roadmap](docs/ROADMAP.md).
 
 ## Tech stack
 

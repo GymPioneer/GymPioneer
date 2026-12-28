@@ -9,3 +9,4 @@ vendor/
 build/
 .expo/
 deferred/
+src/exercises.json
