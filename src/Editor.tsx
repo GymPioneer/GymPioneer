@@ -8,6 +8,7 @@ import {
   Lift,
   Workout,
   display,
+  resultText,
   factor,
   lift,
   previous,
@@ -40,7 +41,18 @@ const modes: Record<Item['mode'], string> = {
   time: 'Timed',
   distance: 'Distance',
 }
-const kinds = ['Working', 'Warm-up', 'Back-off', 'Drop', 'Eccentric', 'Cluster']
+const kinds = [
+  'Working',
+  'Warm-up',
+  'Back-off',
+  'Drop',
+  'Eccentric',
+  'Cluster',
+  'AMRAP',
+  'Top',
+  'Deload',
+  'Technique',
+]
 function SetTimer({
   hold,
   stop,
@@ -96,6 +108,8 @@ export default function Editor({
   cancel,
   historical,
 }: Props) {
+  const [showNotes, setShowNotes] = useState(false)
+  const [details, setDetails] = useState(false)
   const [collapsed, setCollapsed] = useState<string[]>([])
   const [entry, setEntry] = useState<{ key: string; text: string }>()
   const [selected, setSelected] = useState('')
@@ -150,6 +164,13 @@ export default function Editor({
         />
       )}
       {building && (
+        <Button
+          small
+          label={details ? 'Hide schedule and folder' : 'Schedule and folder'}
+          onPress={() => setDetails(!details)}
+        />
+      )}
+      {building && details && (
         <Card>
           <Heading>Workout days</Heading>
           <View style={{ flexDirection: 'row', gap: 5 }}>
@@ -199,7 +220,7 @@ export default function Editor({
           </Label>
         </Card>
       )}
-      {building && (
+      {building && details && (
         <Field
           value={w.folder}
           placeholder="Folder (optional)"
@@ -233,7 +254,7 @@ export default function Editor({
           />
         </Card>
       )}
-      {data.gyms.length > 0 && (
+      {data.gyms.length > 0 && (!building || details) && (
         <Chips
           values={data.gyms.map((g) => g.name)}
           value={w.gym || ''}
@@ -247,11 +268,12 @@ export default function Editor({
         const completed =
           i.sets.length > 0 && i.sets.every((s) => s.done || s.skip)
         const hidden =
-          collapsed.includes(i.id) ||
-          (live &&
-            completed &&
-            data.autoCollapse !== false &&
-            !expandedItems.includes(i.id))
+          !focus &&
+          (collapsed.includes(i.id) ||
+            (live &&
+              completed &&
+              data.autoCollapse !== false &&
+              !expandedItems.includes(i.id)))
         const toggleItem = () => {
           setExpandedItems(
             hidden
@@ -288,7 +310,10 @@ export default function Editor({
           )
         return (
           <Card key={i.id}>
-            <Pressable style={styles.row} onPress={toggleItem}>
+            <Pressable
+              style={styles.row}
+              onPress={focus ? undefined : toggleItem}
+            >
               <View style={{ flex: 1 }}>
                 <Text style={[styles.heading, completed && { color: accent }]}>
                   {completed ? '✓ ' : ''}
@@ -302,7 +327,7 @@ export default function Editor({
                 <Label>
                   {i.group ? 'Group ' + i.group + ' · ' : ''}
                   {i.sets.filter((s) => s.done).length}/{i.sets.length} sets ·{' '}
-                  {i.rest}s rest
+                  {i.rest === undefined ? 'Default rest' : i.rest + 's rest'}
                 </Label>
               </View>
               <Button
@@ -311,12 +336,14 @@ export default function Editor({
                 icon="ellipsis-horizontal"
                 onPress={() => setSelected(selected === i.id ? '' : i.id)}
               />
-              <Button
-                small
-                label={hidden ? 'Expand' : 'Collapse'}
-                icon={hidden ? 'chevron-down' : 'chevron-up'}
-                onPress={toggleItem}
-              />
+              {!focus && (
+                <Button
+                  small
+                  label={hidden ? 'Expand' : 'Collapse'}
+                  icon={hidden ? 'chevron-down' : 'chevron-up'}
+                  onPress={toggleItem}
+                />
+              )}
             </Pressable>
             {selected === i.id && (
               <>
@@ -388,9 +415,12 @@ export default function Editor({
                   <Field
                     style={{ flex: 1 }}
                     keyboardType="number-pad"
-                    value={String(i.rest)}
+                    value={i.rest === undefined ? '' : String(i.rest)}
+                    placeholder={String(data.rest)}
                     onChangeText={(v) =>
-                      edit(index, { rest: Number(v.replace(/\D/g, '')) })
+                      edit(index, {
+                        rest: v ? Number(v.replace(/\D/g, '')) : undefined,
+                      })
                     }
                   />
                   <Label>Group</Label>
@@ -458,11 +488,13 @@ export default function Editor({
                     </Label>
                   </Pressable>
                 )}
-                <Field
-                  placeholder="Exercise note"
-                  value={i.note}
-                  onChangeText={(note) => edit(index, { note })}
-                />
+                {(!focus || selected === i.id || i.note) && (
+                  <Field
+                    placeholder="Exercise note"
+                    value={i.note}
+                    onChangeText={(note) => edit(index, { note })}
+                  />
+                )}
                 <Row>
                   <Text style={[styles.sub, { width: 38 }]}>Set</Text>
                   {live && (
@@ -535,17 +567,13 @@ export default function Editor({
                       return
                     }
                     if (
-                      !s.reps ||
-                      !Number.isInteger(Number(s.reps)) ||
-                      (!Number(s.reps) && !s.failure) ||
-                      (hasWeight &&
-                        (!s.weight ||
-                          s.weight === '.' ||
-                          !Number.isFinite(Number(s.weight))))
+                      hasWeight &&
+                      s.weight !== '' &&
+                      !Number.isFinite(Number(s.weight))
                     ) {
                       Alert.alert(
-                        'Enter your results',
-                        'Use a weight and whole reps or seconds. Mark a failed attempt to log zero reps.',
+                        'Check the weight',
+                        'Enter a number or leave this field blank.',
                       )
                       return
                     }
@@ -558,7 +586,7 @@ export default function Editor({
                         !x.sets[n]!.done &&
                         !x.sets[n]!.skip,
                     )
-                    const total = s.rest ?? i.rest
+                    const total = s.rest ?? i.rest ?? data.rest
                     Keyboard.dismiss()
                     if (live && data.haptics !== false)
                       void Haptics.impactAsync(
@@ -586,7 +614,7 @@ export default function Editor({
                         data.autoRest !== false &&
                         !w.pausedAt
                         ? { timer: { total, until: Date.now() + total * 1000 } }
-                        : {},
+                        : { timer: undefined },
                     )
                   }
                   return (
@@ -645,11 +673,7 @@ export default function Editor({
                             }
                           >
                             <Text style={[styles.sub, { fontSize: 13 }]}>
-                              {prev?.done
-                                ? (hasWeight
-                                    ? display(prev.weight, unit) + ' × '
-                                    : '') + prev.reps
-                                : '—'}
+                              {prev?.done ? resultText(prev, i, unit) : '—'}
                             </Text>
                           </Pressable>
                         )}
@@ -663,7 +687,11 @@ export default function Editor({
                                 : display(s.weight, unit)
                             }
                             onBlur={() => setEntry(undefined)}
-                            placeholder="—"
+                            placeholder={
+                              live && s.targetWeight
+                                ? display(s.targetWeight, unit)
+                                : '—'
+                            }
                             onChangeText={(v) => {
                               const t = v.replace(',', '.')
                               if (/^\d*\.?\d*$/.test(t)) {
@@ -686,7 +714,7 @@ export default function Editor({
                               : 'numbers-and-punctuation'
                           }
                           value={s.reps}
-                          placeholder={building ? '—' : undefined}
+                          placeholder={live ? s.target || '—' : '—'}
                           onChangeText={(v) =>
                             set(n, {
                               reps: v.replace(
@@ -781,16 +809,29 @@ export default function Editor({
                           }
                         />
                       )}
-                      {live && (s.target || !timed) && (
-                        <Label>
-                          Target{' '}
-                          {s.target
-                            ? s.target + ' ' + (timed ? 'sec' : 'reps')
-                            : ''}
-                          {s.target && !timed ? ' · ' : ''}
-                          {!timed && (s.targetRir ?? '2') + ' RIR'}
-                        </Label>
-                      )}
+                      {live &&
+                        (s.targetWeight ||
+                          s.target ||
+                          (!timed && s.targetRir) ||
+                          s.targetRpe ||
+                          s.tempo) && (
+                          <Label>
+                            Target{' '}
+                            {s.targetWeight && hasWeight
+                              ? display(s.targetWeight, unit) +
+                                ' ' +
+                                unit +
+                                (s.target ? ' · ' : '')
+                              : ''}
+                            {s.target
+                              ? s.target + ' ' + (timed ? 'sec' : 'reps')
+                              : ''}
+                            {s.target && !timed && s.targetRir ? ' · ' : ''}
+                            {!timed && s.targetRir ? s.targetRir + ' RIR' : ''}
+                            {s.targetRpe ? ' · ' + s.targetRpe + ' RPE' : ''}
+                            {s.tempo ? ' · ' + s.tempo : ''}
+                          </Label>
+                        )}
                       {live && focus && (
                         <>
                           <Row>
@@ -890,6 +931,69 @@ export default function Editor({
                       )}
                       {expanded && (
                         <>
+                          <Row>
+                            <Button
+                              small
+                              label="Insert set"
+                              onPress={() => {
+                                edit(index, {
+                                  sets: [
+                                    ...i.sets.slice(0, n),
+                                    lift(),
+                                    ...i.sets.slice(n),
+                                  ],
+                                })
+                                setSelected('')
+                              }}
+                            />
+                            <Button
+                              small
+                              label="Duplicate set"
+                              onPress={() => {
+                                edit(index, {
+                                  sets: [
+                                    ...i.sets.slice(0, n + 1),
+                                    {
+                                      ...s,
+                                      done: false,
+                                      skip: false,
+                                      rir: '',
+                                      rpe: undefined,
+                                      loggedAt: undefined,
+                                    },
+                                    ...i.sets.slice(n + 1),
+                                  ],
+                                })
+                                setSelected('')
+                              }}
+                            />
+                            <Button
+                              small
+                              icon="arrow-up"
+                              label="Move set up"
+                              disabled={!n}
+                              onPress={() => {
+                                const sets = i.sets.slice()
+                                sets.splice(n, 1)
+                                sets.splice(n - 1, 0, s)
+                                edit(index, { sets })
+                                setSelected('')
+                              }}
+                            />
+                            <Button
+                              small
+                              icon="arrow-down"
+                              label="Move set down"
+                              disabled={n === i.sets.length - 1}
+                              onPress={() => {
+                                const sets = i.sets.slice()
+                                sets.splice(n, 1)
+                                sets.splice(n + 1, 0, s)
+                                edit(index, { sets })
+                                setSelected('')
+                              }}
+                            />
+                          </Row>
                           <Button
                             label="Fill remaining sets"
                             small
@@ -907,6 +1011,48 @@ export default function Editor({
                               }
                             />
                           )}
+                          <Row>
+                            <Label>
+                              {building ? 'Target RPE' : 'Actual RPE'}
+                            </Label>
+                            <Field
+                              keyboardType="decimal-pad"
+                              style={{ flex: 1 }}
+                              value={
+                                building ? (s.targetRpe ?? '') : (s.rpe ?? '')
+                              }
+                              onChangeText={(v) => {
+                                if (/^([0-9](\.\d?)?|10)?$/.test(v))
+                                  set(
+                                    n,
+                                    building ? { targetRpe: v } : { rpe: v },
+                                  )
+                              }}
+                            />
+                            {!building && (
+                              <>
+                                <Label>RIR</Label>
+                                <Field
+                                  keyboardType="number-pad"
+                                  style={{ flex: 1 }}
+                                  value={s.rir}
+                                  onChangeText={(v) =>
+                                    set(n, { rir: v.replace(/\D/g, '') })
+                                  }
+                                />
+                              </>
+                            )}
+                          </Row>
+                          <Field
+                            placeholder="Tempo · e.g. 3-1-1"
+                            value={s.tempo ?? ''}
+                            onChangeText={(tempo) => set(n, { tempo })}
+                          />
+                          <Field
+                            placeholder="Technique tags"
+                            value={s.tags ?? ''}
+                            onChangeText={(tags) => set(n, { tags })}
+                          />
                           <Field
                             placeholder="Set note"
                             value={s.note ?? ''}
@@ -954,7 +1100,7 @@ export default function Editor({
                             <Field
                               style={{ flex: 1 }}
                               keyboardType="number-pad"
-                              placeholder={String(i.rest)}
+                              placeholder={String(i.rest ?? data.rest)}
                               value={s.rest === undefined ? '' : String(s.rest)}
                               onChangeText={(v) =>
                                 set(n, {
@@ -995,7 +1141,7 @@ export default function Editor({
                           </Row>
                         </>
                       )}
-                      {!building && !timed && data.effort && (
+                      {!expanded && !building && !timed && data.effort && (
                         <Row>
                           <Label>Actual RIR</Label>
                           <Field
@@ -1011,24 +1157,29 @@ export default function Editor({
                     </View>
                   )
                 })}
-                <Button
-                  label="Add set"
-                  icon="add"
-                  onPress={() =>
-                    edit(index, {
-                      sets: [
-                        ...i.sets,
-                        {
-                          ...(i.sets.at(-1) ?? lift()),
-                          rir: '',
-                          failure: false,
-                          done: false,
-                          skip: false,
-                        },
-                      ],
-                    })
-                  }
-                />
+                {(!focus || selected === i.id) && (
+                  <Button
+                    label="Add set"
+                    icon="add"
+                    onPress={() =>
+                      edit(index, {
+                        sets: [
+                          ...i.sets,
+                          {
+                            ...(i.sets.at(-1) ?? lift()),
+                            rir: '',
+                            rpe: undefined,
+                            loggedAt: undefined,
+                            suggestion: undefined,
+                            failure: false,
+                            done: false,
+                            skip: false,
+                          },
+                        ],
+                      })
+                    }
+                  />
+                )}
               </>
             )}
           </Card>
@@ -1040,12 +1191,17 @@ export default function Editor({
         primary
         onPress={() => pick()}
       />
-      <Field
-        multiline
-        placeholder="Workout notes"
-        value={w.note}
-        onChangeText={(note) => patch({ note })}
-      />
+      {focus && !w.note && !showNotes && (
+        <Button small label="Add note" onPress={() => setShowNotes(true)} />
+      )}
+      {(!focus || w.note || showNotes) && (
+        <Field
+          multiline
+          placeholder="Workout notes"
+          value={w.note}
+          onChangeText={(note) => patch({ note })}
+        />
+      )}
       {!live && <Button label={saveLabel} onPress={finish} />}
     </>
   )

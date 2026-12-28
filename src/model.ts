@@ -11,6 +11,11 @@ export type Exercise = {
   mechanic: string | null
 }
 export type Lift = {
+  targetWeight?: string
+  rpe?: string
+  targetRpe?: string
+  tempo?: string
+  tags?: string
   suggestion?: string
   loggedAt?: number
   side?: 'Left' | 'Right' | 'Both' | 'Alternating'
@@ -28,15 +33,17 @@ export type Lift = {
   rest?: number
 }
 export type Item = {
+  exerciseName?: string
   id: string
   exercise: string
   sets: Lift[]
   note: string
-  rest: number
+  rest?: number
   group: string
   mode: 'weight' | 'body' | 'assisted' | 'time' | 'distance'
 }
 export type Workout = {
+  restWasPaused?: boolean
   hold?: { itemId: string; index: number; started: number; target: number }
   pausedAt?: number
   pausedMs?: number
@@ -56,6 +63,8 @@ export type Workout = {
   timer?: { until: number; paused?: number; total: number }
 }
 export type Data = {
+  music?: 'Spotify' | 'Apple Music' | 'Off'
+  playlist?: string
   autoCollapse?: boolean
   autoRest?: boolean
   focusMode?: boolean
@@ -108,10 +117,41 @@ export const blank = (name = 'New routine'): Workout => ({
   pin: false,
   archived: false,
 })
-export function item(ex: Exercise, rest: number): Item {
+export function togglePause(w: Workout, now: number): Workout {
+  const timer = w.timer
+  if (w.pausedAt !== undefined) {
+    return {
+      ...w,
+      pausedAt: undefined,
+      pausedMs: (w.pausedMs ?? 0) + Math.max(0, now - w.pausedAt),
+      restWasPaused: undefined,
+      timer:
+        timer && !w.restWasPaused
+          ? {
+              ...timer,
+              until: now + (timer.paused ?? 0) * 1000,
+              paused: undefined,
+            }
+          : timer,
+    }
+  }
+  return {
+    ...w,
+    pausedAt: now,
+    restWasPaused: timer?.paused !== undefined,
+    timer: timer
+      ? {
+          ...timer,
+          paused: timer.paused ?? Math.max(0, (timer.until - now) / 1000),
+        }
+      : undefined,
+  }
+}
+export function item(ex: Exercise, rest?: number): Item {
   return {
     id: uid(),
     exercise: ex.id,
+    exerciseName: ex.name,
     rest,
     note: '',
     group: '',
@@ -132,7 +172,11 @@ export function template(w: Workout, name = w.name): Workout {
         suggestion: undefined,
         loggedAt: undefined,
         reps: s.target ?? s.reps,
+        weight: s.targetWeight ?? s.weight,
+        targetWeight: undefined,
+        target: undefined,
         rir: '',
+        rpe: undefined,
         done: false,
         skip: false,
         failure: false,
@@ -200,6 +244,18 @@ export const display = (value: string, unit: string) =>
   value && unit === 'lb'
     ? String(Math.round(Number(value) * factor(unit) * 100) / 100)
     : value
+export function resultText(s: Lift, i: Item, unit: string) {
+  const timed = i.mode === 'time' || i.mode === 'distance'
+  const load =
+    s.weight !== '' && i.mode !== 'body' && i.mode !== 'time'
+      ? i.mode === 'distance'
+        ? s.weight + ' km'
+        : display(s.weight, unit) + ' ' + unit
+      : ''
+  const reps =
+    s.reps !== '' ? (timed ? clock(Number(s.reps)) : s.reps + ' reps') : ''
+  return [load, reps].filter(Boolean).join(' × ') || 'Completed'
+}
 export function previous(logs: Workout[], i: Item, index: number) {
   const last = logs
     .flatMap((w) => w.items)
@@ -214,6 +270,7 @@ export function previous(logs: Workout[], i: Item, index: number) {
   return last?.sets.filter((s) => s.kind === kind)[ordinal]
 }
 export function start(w: Workout, logs: Workout[], increase: number): Workout {
+  const compatible = logs.filter((l) => l.gym === w.gym)
   return {
     ...template(w),
     source: w.id,
@@ -222,23 +279,24 @@ export function start(w: Workout, logs: Workout[], increase: number): Workout {
     items: w.items.map((i) => ({
       ...i,
       sets: i.sets.map((s, index) => {
-        const prev = previous(logs, i, index)
-        const target = Number(s.reps.split('-').pop())
+        const prev = previous(compatible, i, index)
+
         const advance =
           increase > 0 &&
           i.mode === 'weight' &&
           s.kind === 'Working' &&
           i.sets.every((set, k) => {
             if (set.kind !== 'Working') return true
-            const prior = previous(logs, i, k)
+            const prior = previous(compatible, i, k)
             if (!prior?.done || prior.failure || !Number(prior.weight))
               return false
             const effortMet =
               prior.rir !== '' &&
+              set.targetRir !== '' &&
               Number(prior.rir) >= Number(set.targetRir ?? 2)
             return set.reps
               ? Number(prior.reps) >= Number(set.reps.split('-').pop()) &&
-                  (prior.rir === '' || effortMet)
+                  (set.targetRir === '' || effortMet)
               : effortMet
           })
         return {
@@ -247,16 +305,16 @@ export function start(w: Workout, logs: Workout[], increase: number): Workout {
           skip: false,
           failure: false,
           rir: '',
-          weight: s.weight || (prev?.done ? prev.weight : ''),
+          rpe: undefined,
+          targetWeight: s.targetWeight ?? s.weight,
+          weight: '',
           suggestion:
             prev?.done && advance
               ? String(Number(prev.weight) + increase)
               : undefined,
-          target: s.reps,
+          target: s.target ?? s.reps,
           targetRir: s.targetRir ?? '2',
-          reps: s.reps.includes('-')
-            ? String(target)
-            : s.reps || (prev?.done ? prev.reps : ''),
+          reps: '',
         }
       }),
     })),
@@ -284,6 +342,7 @@ export function records(w: Workout, logs: Workout[]) {
         )
           continue
         const weighted = item.mode === 'weight' && Number(s.weight) > 0
+        if (item.mode === 'weight' && !weighted) continue
         const value = weighted ? Number(s.weight) : Number(s.reps)
         const key = JSON.stringify([
           item.exercise,
@@ -303,7 +362,7 @@ export function records(w: Workout, logs: Workout[]) {
                   ? 'Time PR'
                   : 'Rep PR',
             )
-          best.set(key, value)
+          if (session !== w) best.set(key, value)
         }
       }
     }
@@ -344,10 +403,15 @@ export function swapExercise(i: Item, ex: Exercise) {
   return {
     ...i,
     exercise: ex.id,
+    exerciseName: ex.name,
     mode: item(ex, i.rest).mode,
     sets: i.sets.map((s) => ({
       ...s,
       weight: '',
+      targetWeight: undefined,
+      suggestion: undefined,
+      loggedAt: undefined,
+      rpe: undefined,
       done: false,
       skip: false,
       rir: '',

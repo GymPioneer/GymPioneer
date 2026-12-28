@@ -1,11 +1,11 @@
 # Third-party notices
 
-Upstream components retain their licenses. The npm lockfile records versions. All direct npm dependencies declare MIT except TypeScript ([Apache-2.0](licenses/Apache-2.0.txt)). These permissive licenses allow use with AGPL-3.0-only while preserving notices.
+Upstream components retain their licenses. The npm lockfile records versions. Direct npm dependencies use MIT, TypeScript ([Apache-2.0](licenses/Apache-2.0.txt)), Lucide ([ISC and MIT](licenses/Lucide.txt)) and Inter ([OFL 1.1](licenses/Inter-OFL.txt)). These permissive licenses allow use with AGPL-3.0-only while preserving notices.
 
 - React and React Native provide rendering and native bindings.
 - Expo CLI, Babel, Metro and Expo presets handle development and bundling.
 - TypeScript and declarations check types. ESLint, typescript-eslint, the Hooks plugin and Prettier check code quality. Jest and React Test Renderer exercise the root.
-- The deferred Android scaffold adapts the React Native Community template 0.89.1. Changes include identifiers, blank launch UI, debug networking and signing defaults.
+- Inter is bundled through the MIT-licensed Expo Google Fonts package. Lucide icons are rendered through React Native SVG.
 - The Gradle wrapper uses [Apache-2.0](licenses/Apache-2.0.txt). Android SDK and Xcode are external platform tools with separate terms.
 - The [Contributor Covenant](CODE_OF_CONDUCT.md) is separately attributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
@@ -108,4 +108,4 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 - [Free Exercise DB](https://github.com/yuhonas/free-exercise-db) supplies the public-domain JSON under the Unlicense. The app bundles the text data only.
-- Ionicons, Expo SQLite, Expo FileSystem, Expo Sharing, Expo DocumentPicker, Expo Font, Expo Haptics, Expo LinearGradient, Expo KeepAwake, React Native Safe Area Context and Zod use MIT licenses.
+- Ionicons, Expo SQLite, Expo FileSystem, Expo Sharing, Expo DocumentPicker, Expo Font, Expo Haptics, React Native SVG, Expo KeepAwake, React Native Safe Area Context and Zod use MIT licenses.

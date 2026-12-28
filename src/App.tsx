@@ -12,8 +12,23 @@ import {
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import Storage from 'expo-sqlite/kv-store'
+import { decodeData, encodeData } from './storage'
 import * as Haptics from 'expo-haptics'
 import Train from './Train'
+import { MusicSettings, openMusic } from './Music'
+
+import {
+  Dumbbell,
+  LayoutDashboard,
+  Apple,
+  Settings2,
+  Music2,
+  Activity,
+} from 'lucide-react-native'
+import { useFonts } from 'expo-font'
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular'
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold'
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold'
 import { useKeepAwake } from 'expo-keep-awake'
 import {
   Data,
@@ -29,10 +44,10 @@ import {
   assignRoutine,
   weekdays,
   elapsed,
+  togglePause,
+  resultText,
   records,
-  nextSet,
   swapExercise,
-  display,
 } from './model'
 import {
   Button,
@@ -40,7 +55,6 @@ import {
   Chips,
   Field,
   Heading,
-  Icon,
   Label,
   Row,
   bg,
@@ -51,17 +65,23 @@ import {
 import Editor from './Editor'
 import Library from './Library'
 import Progress from './Progress'
-import Tools from './Tools'
+import Tools, { Schedule } from './Tools'
 import Transfers from './Transfers'
 
 const tabs = {
-  Train: 'barbell-outline',
-  Library: 'search-outline',
-  History: 'calendar-outline',
-  Progress: 'stats-chart-outline',
-  Tools: 'options-outline',
+  Dashboard: LayoutDashboard,
+  Exercise: Dumbbell,
+  Nutrition: Apple,
 } as const
-type Tab = keyof typeof tabs
+const sections = {
+  Overview: 'Overview',
+  Routines: 'Routines',
+  Library: 'Exercises',
+  Schedule: 'Schedule',
+  History: 'History',
+  Progress: 'Progress',
+} as const
+type Tab = keyof typeof sections | 'Dashboard' | 'Nutrition' | 'Tools'
 const key = 'gympioneer.v1'
 const date = (time: number) =>
   new Date(time).toLocaleDateString('en-US', {
@@ -80,12 +100,12 @@ function Timer({
   update,
   alerts,
   rest,
-  next,
+  music,
   undo,
   focus,
   toggleFocus,
 }: {
-  next: string
+  music?: () => void
   undo?: () => void
   focus: boolean
   toggleFocus: () => void
@@ -114,6 +134,7 @@ function Timer({
   const change = (seconds: number, paused = false) =>
     update({
       ...w,
+      restWasPaused: timer ? w.restWasPaused : undefined,
       timer: {
         total: Math.max(seconds, timer?.total ?? 0),
         until: Date.now() + seconds * 1000,
@@ -162,6 +183,7 @@ function Timer({
             <Button
               small
               label="Pause or resume"
+              disabled={!!w.pausedAt}
               icon={timer.paused === undefined ? 'pause' : 'play'}
               onPress={() => change(remaining, timer.paused === undefined)}
             />
@@ -169,11 +191,18 @@ function Timer({
               small
               label="Skip rest"
               icon="close"
-              onPress={() => update({ ...w, timer: undefined })}
+              onPress={() =>
+                update({ ...w, timer: undefined, restWasPaused: undefined })
+              }
             />
           </>
         ) : (
-          <Button label="Start rest" small onPress={() => change(rest)} />
+          <Button
+            label="Start rest"
+            disabled={!!w.pausedAt}
+            small
+            onPress={() => change(rest)}
+          />
         )}
       </Row>
       <Row>
@@ -182,37 +211,29 @@ function Timer({
           label={w.pausedAt ? 'Resume session' : 'Pause session'}
           icon={w.pausedAt ? 'play' : 'pause'}
           onPress={() => {
-            const time = Date.now()
-            const pausedAt = w.pausedAt
             if (w.hold) {
               Alert.alert('Stop the set timer before pausing')
               return
             }
-            update({
-              ...w,
-              pausedAt: pausedAt ? undefined : time,
-              pausedMs: (w.pausedMs ?? 0) + (pausedAt ? time - pausedAt : 0),
-              timer:
-                timer &&
-                (pausedAt
-                  ? {
-                      ...timer,
-                      until: time + remaining * 1000,
-                      paused: undefined,
-                    }
-                  : { ...timer, paused: remaining }),
-            })
+            update(togglePause(w, Date.now()))
           }}
         />
         <View style={{ flex: 1 }}>
-          <Text style={styles.text} numberOfLines={1}>
-            {next}
-          </Text>
           <Label>
             {count(w)} / {w.items.reduce((sum, i) => sum + i.sets.length, 0)}{' '}
-            sets logged
+            sets
           </Label>
         </View>
+        {music && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open music"
+            onPress={music}
+            style={{ padding: 10 }}
+          >
+            <Music2 color={muted} size={22} />
+          </Pressable>
+        )}
         {undo && <Button small label="Undo" icon="arrow-undo" onPress={undo} />}
         <Button
           small
@@ -245,6 +266,11 @@ function Summary({ w, data }: { w: Workout; data: Data }) {
   const sets = w.items.flatMap((i) =>
     i.sets.filter((s) => s.done && !['time', 'distance'].includes(i.mode)),
   )
+  const hasLoad = w.items.some(
+    (i) =>
+      i.mode === 'weight' &&
+      i.sets.some((s) => s.done && s.weight !== '' && s.reps !== ''),
+  )
   const load = w.items.reduce(
     (total, i) =>
       total +
@@ -266,13 +292,17 @@ function Summary({ w, data }: { w: Workout; data: Data }) {
         {date(w.started)} · {clock(elapsed(w) / 1000)} · {count(w)} sets
       </Label>
       <Row>
-        <Heading>
-          {sets.reduce((sum, s) => sum + Number(s.reps), 0)} reps
-        </Heading>
-        <Heading>
-          {Math.round(load * (data.unit === 'kg' ? 1 : 2.20462))} {data.unit}{' '}
-          lifted
-        </Heading>
+        {sets.some((s) => s.reps !== '') && (
+          <Heading>
+            {sets.reduce((sum, s) => sum + Number(s.reps), 0)} reps
+          </Heading>
+        )}
+        {hasLoad && (
+          <Heading>
+            {Math.round(load * (data.unit === 'kg' ? 1 : 2.20462))} {data.unit}{' '}
+            lifted
+          </Heading>
+        )}
       </Row>
       {w.note && <Label>{w.note}</Label>}
     </Card>
@@ -280,9 +310,9 @@ function Summary({ w, data }: { w: Workout; data: Data }) {
 }
 function AppContent() {
   const [data, setData] = useState<Data>(
-    () => JSON.parse(Storage.getItemSync(key) ?? 'null') ?? initial(),
+    () => decodeData(Storage.getItemSync(key) ?? 'null') ?? initial(),
   )
-  const [tab, setTab] = useState<Tab>('Train')
+  const [tab, setTab] = useState<Tab>('Dashboard')
   const [page, setPage] = useState<
     'home' | 'edit' | 'live' | 'pick' | 'review' | 'past' | 'detail'
   >('home')
@@ -292,9 +322,14 @@ function AppContent() {
   const [query, setQuery] = useState('')
 
   const [trash, setTrash] = useState(false)
+  const [saveOptions, setSaveOptions] = useState(false)
   const [result, setResult] = useState<Workout>()
+  const [showDates, setShowDates] = useState(false)
   const [historyDate, setHistoryDate] = useState('')
-  const [showCalendar, setShowCalendar] = useState(false)
+  const [chooser, setChooser] = useState(false)
+  const [exerciseTab, setExerciseTab] =
+    useState<keyof typeof sections>('Overview')
+  const nutrition = page === 'home' && tab === 'Nutrition'
   const [undo, setUndo] = useState<Workout[]>([])
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null)
   const [fade] = useState(() => new Animated.Value(1))
@@ -304,7 +339,7 @@ function AppContent() {
   function save(patch: Partial<Data>) {
     const next = { ...latest.current, ...patch }
     try {
-      Storage.setItemSync(key, JSON.stringify(next))
+      Storage.setItemSync(key, encodeData(next))
       latest.current = next
       setData(next)
     } catch {
@@ -322,14 +357,19 @@ function AppContent() {
     }).start()
   }
   function home(t: Tab) {
+    setChooser(false)
     setTab(t)
+    if (t in sections) setExerciseTab(t as keyof typeof sections)
     setQuery('')
 
     setResult(undefined)
+    setSaveOptions(false)
     go('home')
   }
   function begin(w: Workout) {
     if (data.active) {
+      if (data.active.pausedAt !== undefined)
+        save({ active: togglePause(data.active, new Date().getTime()) })
       go('live')
       return
     }
@@ -386,6 +426,13 @@ function AppContent() {
       : [w, ...data.routines]
   }
   function log(w: Workout, option = '') {
+    w = {
+      ...w,
+      items: w.items.map((i) => ({
+        ...i,
+        exerciseName: i.exerciseName ?? name(i.exercise),
+      })),
+    }
     const logs = [w, ...data.logs.filter((l) => l.id !== w.id)].sort(
       (a, b) => b.started - a.started,
     )
@@ -403,44 +450,39 @@ function AppContent() {
     })
     setPast(w)
     setTab('History')
+    setExerciseTab('History')
     go('detail')
   }
   function finish() {
     if (!w) return
-    if (!w.name.trim() || !w.items.length) {
-      Alert.alert('Add a name and at least one exercise')
+    if (
+      w.items.some((i) =>
+        i.sets.some(
+          (s) => s.weight !== '' && !Number.isFinite(Number(s.weight)),
+        ),
+      )
+    ) {
+      Alert.alert(
+        'Check your weight entry',
+        'Enter a number or clear the field.',
+      )
       return
+    }
+    const workout = {
+      ...w,
+      name:
+        w.name.trim() ||
+        (page === 'edit' ? 'Untitled Routine' : 'Untitled Workout'),
     }
     if (page === 'edit') {
       if (
-        w.items.some(
-          (i) =>
-            !i.sets.length ||
-            i.sets.some(
-              (s) =>
-                s.reps !== '' &&
-                (!/^\d+(-\d+)?$/.test(s.reps) ||
-                  s.reps.split('-').some((n) => !Number(n))),
-            ),
+        w.items.some((i) =>
+          i.sets.some((s) => s.reps !== '' && !/^\d+(-\d+)?$/.test(s.reps)),
         )
       ) {
         Alert.alert(
-          'Check your sets',
-          'Use positive targets such as 8 or 8-10.',
-        )
-        return
-      }
-      if (
-        w.items.some(
-          (i) =>
-            i.mode !== 'time' &&
-            i.mode !== 'distance' &&
-            i.sets.some((s) => s.targetRir === ''),
-        )
-      ) {
-        Alert.alert(
-          'Set a target RIR',
-          'Enter how many reps to leave in reserve for each set.',
+          'Check the rep range',
+          'Use a number or a range such as 8-10. You can also leave this blank.',
         )
         return
       }
@@ -450,12 +492,11 @@ function AppContent() {
       )
       const commit = () => {
         save({
-          routines: put({ ...w, days: undefined }),
+          routines: put({ ...workout, days: undefined }),
           draft: undefined,
           schedule: assignRoutine(w, data.schedule),
         })
-        setShowCalendar(false)
-        home('Train')
+        home('Dashboard')
       }
       if (conflicts.length) {
         Alert.alert(
@@ -475,12 +516,12 @@ function AppContent() {
         )
       } else commit()
     } else if (w.hold) Alert.alert('Stop the set timer before finishing')
-    else if (!count(w)) Alert.alert('Complete at least one set')
-    else if (page === 'past') log(w)
+    else if (page === 'past') log(workout)
     else {
+      setSaveOptions(false)
       setResult({
-        ...w,
-        ended: w.pausedAt ?? Date.now(),
+        ...workout,
+        ended: w.pausedAt ?? new Date().getTime(),
         pausedAt: undefined,
         timer: undefined,
       })
@@ -522,6 +563,9 @@ function AppContent() {
       onFavorites={(favorites) => save({ favorites })}
       onNote={(id, note) => save({ notes: { ...data.notes, [id]: note } })}
       onCreate={(ex) => save({ custom: [...data.custom, ex] })}
+      onEdit={(ex) =>
+        save({ custom: data.custom.map((e) => (e.id === ex.id ? ex : e)) })
+      }
       onPick={
         page === 'pick' && w
           ? (id, ex) => {
@@ -561,7 +605,7 @@ function AppContent() {
       }
     />
   )
-  const next = data.active && nextSet(data.active)
+
   const lists = trash ? data.trash : data.logs
   const matches = lists.filter(
     (l) =>
@@ -577,29 +621,78 @@ function AppContent() {
         .includes(query.toLowerCase()),
   )
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: bg }}>
-      <StatusBar barStyle="light-content" />
+    <SafeAreaView
+      style={{ flex: 1, backgroundColor: nutrition ? '#f8fafc' : bg }}
+    >
+      <StatusBar barStyle={nutrition ? 'dark-content' : 'light-content'} />
       {data.active && data.awake && <Awake />}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {page === 'home' && (
-          <View
-            style={[styles.row, { paddingHorizontal: 19, paddingVertical: 5 }]}
-          >
+          <>
             <View
-              style={{ backgroundColor: accent, padding: 7, borderRadius: 12 }}
+              style={[
+                styles.row,
+                { paddingHorizontal: 18, paddingVertical: 6 },
+              ]}
             >
-              <Ionicons name="barbell" size={23} color={bg} />
+              <Activity color={nutrition ? '#2563eb' : accent} size={24} />
+              <Text
+                style={[
+                  styles.heading,
+                  { flex: 1, color: nutrition ? '#172033' : '#f5f5f5' },
+                ]}
+              >
+                {tab === 'Tools'
+                  ? 'Settings'
+                  : tab in sections
+                    ? sections[exerciseTab]
+                    : 'GymPioneer'}
+              </Text>
+              {tab in sections && (
+                <Button
+                  small
+                  label={chooser ? 'Close menu' : 'Sections'}
+                  onPress={() => setChooser(!chooser)}
+                />
+              )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Settings"
+                onPress={() => home('Tools')}
+                style={{ padding: 10 }}
+              >
+                <Settings2 color={nutrition ? '#64748b' : muted} size={22} />
+              </Pressable>
             </View>
-            <Text style={[styles.heading, { flex: 1, letterSpacing: -0.6 }]}>
-              GymPioneer
-            </Text>
-            <Button
-              label="Settings"
-              icon="settings-outline"
-              small
-              onPress={() => home('Tools')}
-            />
-          </View>
+            {tab in sections && chooser && (
+              <View
+                style={{ paddingHorizontal: 16, gap: 8, paddingBottom: 10 }}
+              >
+                <Chips
+                  values={Object.values(sections)}
+                  value={sections[exerciseTab]}
+                  select={(label) => {
+                    const chosen = (
+                      Object.keys(sections) as (keyof typeof sections)[]
+                    ).find((key) => sections[key] === label)
+                    if (chosen) home(chosen)
+                  }}
+                />
+              </View>
+            )}
+            {!nutrition &&
+              data.active &&
+              tab !== 'Dashboard' &&
+              tab !== 'Overview' && (
+                <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+                  <Button
+                    label="Resume workout"
+                    primary
+                    onPress={() => begin(data.active!)}
+                  />
+                </View>
+              )}
+          </>
         )}
         {data.active && page === 'live' && (
           <Timer
@@ -607,19 +700,24 @@ function AppContent() {
             update={update}
             alerts={data.alerts}
             rest={data.rest}
-            next={
-              next
-                ? name(next.item.exercise) + ' · set ' + (next.index + 1)
-                : data.active.items.length
-                  ? 'All sets logged'
-                  : 'Add an exercise'
+            music={
+              data.music && data.music !== 'Off'
+                ? () => void openMusic(data)
+                : undefined
             }
             focus={data.focusMode !== false}
             toggleFocus={() => save({ focusMode: data.focusMode === false })}
             undo={
               undo.length && !data.active.hold
                 ? () => {
-                    save({ active: undo[0] })
+                    save({
+                      active: {
+                        ...data.active!,
+                        items: undo[0]!.items,
+                        timer: undefined,
+                        restWasPaused: undefined,
+                      },
+                    })
                     setUndo(undo.slice(1))
                   }
                 : undefined
@@ -633,22 +731,64 @@ function AppContent() {
           contentContainerStyle={{ padding: 15, paddingBottom: 38 }}
         >
           <Animated.View style={{ opacity: fade, gap: 12 }}>
-            {page === 'home' && tab === 'Train' && (
-              <Train
+            {nutrition && (
+              <View
+                style={{ alignItems: 'center', paddingVertical: 74, gap: 20 }}
+              >
+                <Apple size={44} color="#2563eb" />
+                <Text style={[styles.title, { color: '#172033' }]}>
+                  Nutrition
+                </Text>
+                <Text
+                  style={[
+                    styles.sub,
+                    { color: '#64748b', textAlign: 'center' },
+                  ]}
+                >
+                  Nutrition tracking is in development.
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => home('Overview')}
+                  style={{
+                    backgroundColor: '#2563eb',
+                    padding: 14,
+                    borderRadius: 10,
+                  }}
+                >
+                  <Text style={styles.text}>Return to Exercise</Text>
+                </Pressable>
+              </View>
+            )}
+            {page === 'home' && tab === 'Schedule' && (
+              <Schedule
                 data={data}
-                name={name}
-                begin={begin}
-                build={build}
                 save={save}
-                progress={() => home('Progress')}
-                resumeDraft={() => go('edit')}
-                calendar={showCalendar}
-                setCalendar={setShowCalendar}
+                start={begin}
+                create={(day) => build({ ...blank(), days: [day] })}
               />
             )}
+            {page === 'home' &&
+              (tab === 'Dashboard' ||
+                tab === 'Overview' ||
+                tab === 'Routines') && (
+                <Train
+                  view={tab}
+                  go={home}
+                  data={data}
+                  name={name}
+                  begin={begin}
+                  build={build}
+                  save={save}
+                  progress={() => home('Progress')}
+                  resumeDraft={() => go('edit')}
+                />
+              )}
             {page === 'home' && tab === 'Library' && library}
             {page === 'home' && tab === 'Progress' && (
               <Progress
+                routines={data.routines}
+                schedule={data.schedule}
                 logs={data.logs}
                 exercises={all}
                 unit={data.unit}
@@ -658,6 +798,7 @@ function AppContent() {
             )}
             {page === 'home' && tab === 'Tools' && (
               <>
+                <MusicSettings data={data} save={save} />
                 <Tools data={data} save={save} />
                 <Transfers data={data} save={save} />
               </>
@@ -693,14 +834,24 @@ function AppContent() {
                   value={query}
                   onChangeText={setQuery}
                 />
-                <Chips
-                  values={[
-                    'All',
-                    ...new Set(lists.map((l) => date(l.started))),
-                  ]}
-                  value={historyDate || 'All'}
-                  select={(v) => setHistoryDate(v === 'All' ? '' : v)}
+                <Button
+                  small
+                  label={historyDate || 'Filter by date'}
+                  onPress={() => setShowDates(!showDates)}
                 />
+                {showDates && (
+                  <Chips
+                    values={[
+                      'All',
+                      ...new Set(lists.map((l) => date(l.started))),
+                    ]}
+                    value={historyDate || 'All'}
+                    select={(v) => {
+                      setHistoryDate(v === 'All' ? '' : v)
+                      setShowDates(false)
+                    }}
+                  />
+                )}
                 {!matches.length && (
                   <Label>
                     {lists.length
@@ -763,7 +914,7 @@ function AppContent() {
                         style: 'destructive',
                         onPress: () => {
                           save({ active: undefined })
-                          home('Train')
+                          home('Dashboard')
                         },
                       },
                     ],
@@ -776,7 +927,7 @@ function AppContent() {
                 label="Discard draft"
                 onPress={() => {
                   save({ draft: undefined })
-                  home('Train')
+                  home('Dashboard')
                 }}
               />
             )}
@@ -811,26 +962,38 @@ function AppContent() {
                   placeholder="How did it go?"
                   onChangeText={(note) => setResult({ ...result, note })}
                 />
-                <Chips
-                  values={['1', '2', '3', '4', '5']}
-                  value={String(result.rating)}
-                  select={(v) => setResult({ ...result, rating: Number(v) })}
-                />
                 <Button
                   label="Save workout"
                   primary
                   onPress={() => log(result)}
                 />
-                {data.routines.some((r) => r.id === result.source) && (
-                  <Button
-                    label="Save and update routine"
-                    onPress={() => log(result, 'update')}
-                  />
-                )}
                 <Button
-                  label="Save as new routine too"
-                  onPress={() => log(result, 'new')}
+                  label="More saving options"
+                  small
+                  onPress={() => setSaveOptions(!saveOptions)}
                 />
+                {saveOptions && (
+                  <>
+                    {' '}
+                    <Chips
+                      values={['1', '2', '3', '4', '5']}
+                      value={String(result.rating)}
+                      select={(v) =>
+                        setResult({ ...result, rating: Number(v) })
+                      }
+                    />
+                    {data.routines.some((r) => r.id === result.source) && (
+                      <Button
+                        label="Save and update routine"
+                        onPress={() => log(result, 'update')}
+                      />
+                    )}
+                    <Button
+                      label="Save as new routine too"
+                      onPress={() => log(result, 'new')}
+                    />
+                  </>
+                )}
                 <Button label="Back to workout" onPress={() => go('live')} />
               </>
             )}
@@ -844,7 +1007,7 @@ function AppContent() {
                 <Summary w={past} data={data} />
                 {past.items.map((i) => (
                   <Card key={i.id}>
-                    <Heading>{name(i.exercise)}</Heading>
+                    <Heading>{i.exerciseName ?? name(i.exercise)}</Heading>
                     {i.note && <Label>{i.note}</Label>}
                     {i.sets
                       .filter((s) => s.done)
@@ -852,18 +1015,8 @@ function AppContent() {
                         <Label key={n}>
                           {s.kind} ·{' '}
                           {s.side && s.side !== 'Both' ? s.side + ' · ' : ''}
-                          {i.mode === 'distance'
-                            ? s.weight + ' km · '
-                            : i.mode !== 'time' && i.mode !== 'body' && s.weight
-                              ? display(s.weight, data.unit) +
-                                ' ' +
-                                data.unit +
-                                (s.perHand ? ' each' : '') +
-                                ' × '
-                              : ''}
-                          {i.mode === 'time' || i.mode === 'distance'
-                            ? clock(Number(s.reps))
-                            : s.reps}
+                          {resultText(s, i, data.unit)}
+                          {s.rpe ? ' · ' + s.rpe + ' RPE' : ''}
                           {s.rir ? ' · ' + s.rir + ' RIR' : ''}
                           {s.note ? ' · ' + s.note : ''}
                           {s.failure ? ' · Failure' : ''}
@@ -917,40 +1070,45 @@ function AppContent() {
           <View
             style={{
               flexDirection: 'row',
-              paddingTop: 9,
-              borderTopColor: '#2b2b30',
+              paddingTop: 8,
+              borderTopColor: nutrition ? '#e2e8f0' : '#303036',
               borderTopWidth: 1,
             }}
           >
-            {(Object.keys(tabs) as Tab[]).map((t) => (
-              <Pressable
-                accessibilityRole="tab"
-                accessibilityState={{ selected: tab === t }}
-                key={t}
-                style={{
-                  flex: 1,
-                  alignItems: 'center',
-                  gap: 4,
-                  paddingVertical: 5,
-                }}
-                onPress={() => home(t)}
-              >
-                <Ionicons
-                  name={tabs[t] as Icon}
-                  size={23}
-                  color={tab === t ? accent : muted}
-                />
-                <Text
+            {(Object.keys(tabs) as (keyof typeof tabs)[]).map((t) => {
+              const Icon = tabs[t]
+              const selected =
+                t === tab || (t === 'Exercise' && tab in sections)
+              const color = selected
+                ? nutrition
+                  ? '#2563eb'
+                  : accent
+                : nutrition
+                  ? '#64748b'
+                  : muted
+              return (
+                <Pressable
+                  key={t}
+                  accessibilityRole="tab"
+                  accessibilityLabel={t}
+                  accessibilityState={{ selected }}
+                  onPress={() => home(t === 'Exercise' ? exerciseTab : t)}
                   style={{
-                    color: tab === t ? accent : muted,
-                    fontWeight: '600',
-                    fontSize: 11,
+                    flex: 1,
+                    alignItems: 'center',
+                    gap: 5,
+                    paddingVertical: 6,
                   }}
                 >
-                  {t}
-                </Text>
-              </Pressable>
-            ))}
+                  <Icon size={22} color={color} />
+                  <Text
+                    style={{ fontFamily: 'InterSemi', color, fontSize: 12 }}
+                  >
+                    {t}
+                  </Text>
+                </Pressable>
+              )
+            })}
           </View>
         )}
       </KeyboardAvoidingView>
@@ -958,6 +1116,12 @@ function AppContent() {
   )
 }
 export default function App() {
+  const [loaded, error] = useFonts({
+    Inter: Inter_400Regular,
+    InterSemi: Inter_600SemiBold,
+    InterBold: Inter_700Bold,
+  })
+  if (!loaded && !error) return null
   return (
     <SafeAreaProvider>
       <AppContent />

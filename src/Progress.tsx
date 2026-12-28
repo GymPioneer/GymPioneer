@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import {
   factor,
+  resultText,
   elapsed,
   clock,
   type Workout,
@@ -13,6 +14,8 @@ import {
 import { accent, muted, panel } from './ui'
 
 type Props = {
+  routines: Workout[]
+  schedule: string[]
   logs: Workout[]
   exercises: Exercise[]
   unit: string
@@ -93,7 +96,15 @@ function Chip({
   )
 }
 
-export function Progress({ logs, exercises, unit, pins, onPins }: Props) {
+export function Progress({
+  logs,
+  exercises,
+  unit,
+  pins,
+  onPins,
+  routines,
+  schedule,
+}: Props) {
   const [selected, setSelected] = useState('')
   const [metric, setMetric] = useState<Metric>('Volume')
   const [warmups, setWarmups] = useState(false)
@@ -133,15 +144,25 @@ export function Progress({ logs, exercises, unit, pins, onPins }: Props) {
         ),
       }
     })
-    .filter((entry) => entry.sets.length)
+    .filter((entry) => !selected || entry.sets.length)
   const allSets = history.flatMap((entry) => entry.sets)
   const metrics: Metric[] = []
-  if (!selected || allSets.some((set) => set.mode === 'weight'))
+  if (
+    allSets.some(
+      (set) => set.mode === 'weight' && set.weight !== '' && set.reps !== '',
+    )
+  )
     metrics.push('Volume')
-  if (selected && metrics.length) metrics.push('Top weight')
-  if (allSets.some((set) => !timed(set))) metrics.push('Reps')
-  if (allSets.some(timed)) metrics.push('Time')
-  if (allSets.some((set) => set.mode === 'distance')) metrics.push('Distance')
+  if (
+    selected &&
+    allSets.some((set) => set.mode === 'weight' && set.weight !== '')
+  )
+    metrics.push('Top weight')
+  if (allSets.some((set) => !timed(set) && set.reps !== ''))
+    metrics.push('Reps')
+  if (allSets.some((set) => timed(set) && set.reps !== '')) metrics.push('Time')
+  if (allSets.some((set) => set.mode === 'distance' && set.weight !== ''))
+    metrics.push('Distance')
   metrics.push('Sets', 'Workouts')
   if (!selected) metrics.push('Minutes')
   const activeMetric = metrics.includes(metric) ? metric : metrics[0]!
@@ -205,7 +226,28 @@ export function Progress({ logs, exercises, unit, pins, onPins }: Props) {
         muscles.set(group, (muscles.get(group) ?? 0) + count)
     }
   }
-  const rankings = Array.from(muscles).sort((a, b) => b[1] - a[1])
+  const planned = new Map<string, number>()
+  for (const id of schedule) {
+    const routine = routines.find((r) => r.id === id && !r.archived)
+    for (const item of routine?.items ?? []) {
+      const exercise = library.get(item.exercise)
+      if (!exercise || item.mode === 'time' || item.mode === 'distance')
+        continue
+      const groups = new Set([
+        ...exercise.primaryMuscles,
+        ...(secondary ? exercise.secondaryMuscles : []),
+      ])
+      const total = item.sets.filter(
+        (s) => !s.skip && (warmups || s.kind !== 'Warm-up'),
+      ).length
+      for (const group of groups)
+        planned.set(group, (planned.get(group) ?? 0) + total)
+    }
+  }
+  const rankings = [...new Set([...muscles.keys(), ...planned.keys()])]
+    .map((group) => [group, muscles.get(group) ?? 0] as const)
+    .sort((a, b) => b[1] - a[1])
+  const maxSets = Math.max(1, ...muscles.values(), ...planned.values())
   const last = history[0]
   const baseline =
     history.slice(1).find((entry) => entry.log.id === comparison) ?? history[1]
@@ -236,7 +278,7 @@ export function Progress({ logs, exercises, unit, pins, onPins }: Props) {
     return Math.max(max, Number(set.weight) * (reps === 1 ? 1 : 1 + reps / 30))
   }, 0)
 
-  if (!choices.length)
+  if (!sessions.length && !planned.size)
     return (
       <View style={styles.card}>
         <Ionicons name="stats-chart" size={30} color={accent} />
@@ -387,6 +429,9 @@ export function Progress({ logs, exercises, unit, pins, onPins }: Props) {
       {!selected && (
         <View style={styles.card}>
           <Text style={styles.title}>Sets by muscle · This week</Text>
+          <Text style={styles.muted}>
+            Completed / scheduled. Each set counts once per muscle it works.
+          </Text>
           <Chip
             text="Include secondary muscles"
             active={secondary}
@@ -403,13 +448,14 @@ export function Progress({ logs, exercises, unit, pins, onPins }: Props) {
                   style={[
                     styles.fill,
                     {
-                      width: ((count / rankings[0]![1]) * 100 +
-                        '%') as `${number}%`,
+                      width: ((count / maxSets) * 100 + '%') as `${number}%`,
                     },
                   ]}
                 />
               </View>
-              <Text style={styles.label}>{count}</Text>
+              <Text style={styles.label}>
+                {count} / {planned.get(group) ?? 0}
+              </Text>
             </View>
           ))}
         </View>
@@ -468,17 +514,7 @@ export function Progress({ logs, exercises, unit, pins, onPins }: Props) {
                   <View key={item.id}>
                     {item.sets.filter(include).map((set, index) => (
                       <Text key={index} style={styles.muted}>
-                        {set.kind} ·{' '}
-                        {item.mode === 'distance'
-                          ? format(Number(set.weight)) + ' km · '
-                          : Number(set.weight) && item.mode !== 'time'
-                            ? weight(Number(set.weight)) +
-                              (item.mode === 'assisted' ? ' assisted' : '') +
-                              ' × '
-                            : ''}
-                        {item.mode === 'time' || item.mode === 'distance'
-                          ? clock(Number(set.reps))
-                          : set.reps + ' reps'}
+                        {set.kind} · {resultText(set, item, unit)}
                         {set.failure
                           ? ' · Failure'
                           : set.rir

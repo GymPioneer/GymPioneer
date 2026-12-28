@@ -26,6 +26,7 @@ type Props = {
   onFavorites: (ids: string[]) => void
   onNote: (id: string, note: string) => void
   onCreate: (exercise: Exercise) => void
+  onEdit: (exercise: Exercise) => void
   onPick?: (id: string, exercise: Exercise) => void
 }
 
@@ -99,26 +100,32 @@ function Chips({
 }
 
 function CustomExercise({
+  existing,
   exercises,
   onSave,
 }: {
+  existing?: Exercise
   exercises: Exercise[]
   onSave: (exercise: Exercise) => void
 }) {
-  const [name, setName] = useState('')
-  const [muscle, setMuscle] = useState('')
-  const [equipment, setEquipment] = useState('')
-  const [instructions, setInstructions] = useState('')
-  const duplicate = exercises.some(
-    (exercise) => normalize(exercise.name) === normalize(name),
+  const [name, setName] = useState(existing?.name ?? '')
+  const [muscle, setMuscle] = useState(existing?.primaryMuscles[0] ?? '')
+  const [equipment, setEquipment] = useState(existing?.equipment ?? '')
+  const [instructions, setInstructions] = useState(
+    existing?.instructions.join('\n') ?? '',
   )
-  const valid = !!name.trim() && !duplicate
+  const duplicate = exercises.some(
+    (exercise) =>
+      exercise.id !== existing?.id &&
+      normalize(exercise.name) === normalize(name),
+  )
+  const valid = !name.trim() || !duplicate
 
   function save() {
     if (!valid) return
     onSave({
-      id: 'custom-' + uid(),
-      name: name.trim(),
+      id: existing?.id ?? 'custom-' + uid(),
+      name: name.trim() || 'Untitled exercise',
       primaryMuscles: muscle ? [muscle] : [],
       secondaryMuscles: [],
       equipment: equipment || null,
@@ -191,6 +198,7 @@ export default function Library({
   onFavorites,
   onNote,
   onCreate,
+  onEdit,
   onPick,
 }: Props) {
   const [query, setQuery] = useState('')
@@ -205,6 +213,7 @@ export default function Library({
   const [mechanic, setMechanic] = useState('')
   const [level, setLevel] = useState('')
   const [limit, setLimit] = useState(pageSize)
+  const [editing, setEditing] = useState<Exercise>()
   const [detail, setDetail] = useState<Exercise | 'new' | null>(null)
   const filters = [muscle, equipment, mechanic, level].filter(Boolean)
   const results = useMemo(() => {
@@ -341,7 +350,10 @@ export default function Library({
           style={styles.icon}
           accessibilityLabel="Create custom exercise"
           accessibilityRole="button"
-          onPress={() => open('new')}
+          onPress={() => {
+            setEditing(undefined)
+            open('new')
+          }}
         >
           <Ionicons name="add-circle" size={31} color={accent} />
         </Pressable>
@@ -383,48 +395,47 @@ export default function Library({
             Filters{filters.length ? ' · ' + filters.length : ''}
           </Text>
         </Pressable>
-        <Text style={[styles.caption, styles.right]}>
-          {results.length} results
-        </Text>
       </View>
-      <View style={[styles.row, { flexWrap: 'wrap' }]}>
-        <Pressable
-          style={[styles.chip, onlyRecent && styles.selected]}
-          onPress={() => {
-            setOnlyRecent(!onlyRecent)
-            setLimit(pageSize)
-          }}
-        >
-          <Text style={[styles.caption, onlyRecent && styles.dark]}>
-            Recent
-          </Text>
-        </Pressable>
-        {alternatives && (
+      {(showFilters || onlyRecent || alternatives || onBatch) && (
+        <View style={[styles.row, { flexWrap: 'wrap' }]}>
           <Pressable
-            style={[styles.chip, similar && styles.selected]}
+            style={[styles.chip, onlyRecent && styles.selected]}
             onPress={() => {
-              setSimilar(!similar)
+              setOnlyRecent(!onlyRecent)
               setLimit(pageSize)
             }}
           >
-            <Text style={[styles.caption, similar && styles.dark]}>
-              Similar muscles
+            <Text style={[styles.caption, onlyRecent && styles.dark]}>
+              Recent
             </Text>
           </Pressable>
-        )}
-        {onBatch && (
-          <Pressable
-            style={[styles.chip, batch.length > 0 && styles.selected]}
-            onPress={() => batch.length && onBatch(batch)}
-          >
-            <Text style={[styles.caption, batch.length > 0 && styles.dark]}>
-              {batch.length
-                ? 'Add ' + batch.length + ' exercises'
-                : 'Hold + to select several'}
-            </Text>
-          </Pressable>
-        )}
-      </View>
+          {alternatives && (
+            <Pressable
+              style={[styles.chip, similar && styles.selected]}
+              onPress={() => {
+                setSimilar(!similar)
+                setLimit(pageSize)
+              }}
+            >
+              <Text style={[styles.caption, similar && styles.dark]}>
+                Similar muscles
+              </Text>
+            </Pressable>
+          )}
+          {onBatch && (
+            <Pressable
+              style={[styles.chip, batch.length > 0 && styles.selected]}
+              onPress={() => batch.length && onBatch(batch)}
+            >
+              <Text style={[styles.caption, batch.length > 0 && styles.dark]}>
+                {batch.length
+                  ? 'Add ' + batch.length + ' exercises'
+                  : 'Hold + to select several'}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      )}
       {showFilters && (
         <View style={styles.stack}>
           <Text style={styles.title}>Muscle</Text>
@@ -570,8 +581,15 @@ export default function Library({
           >
             {detail === 'new' ? (
               <CustomExercise
+                existing={editing}
                 exercises={exercises}
                 onSave={(exercise) => {
+                  if (editing) {
+                    onEdit(exercise)
+                    setEditing(undefined)
+                    setDetail(exercise)
+                    return
+                  }
                   onCreate(exercise)
                   if (onPick) pick(exercise)
                   else {
@@ -613,6 +631,33 @@ export default function Library({
                         Select exercise
                       </Text>
                     </Pressable>
+                  )}
+                  {detail.id.startsWith('custom-') && (
+                    <View style={styles.row}>
+                      <Pressable
+                        style={styles.chip}
+                        onPress={() => {
+                          setEditing(detail)
+                          setDetail('new')
+                        }}
+                      >
+                        <Text style={styles.title}>Edit exercise</Text>
+                      </Pressable>
+                      <Pressable
+                        style={styles.chip}
+                        onPress={() => {
+                          const copy = {
+                            ...detail,
+                            id: 'custom-' + uid(),
+                            name: detail.name + ' copy',
+                          }
+                          onCreate(copy)
+                          setDetail(copy)
+                        }}
+                      >
+                        <Text style={styles.title}>Duplicate</Text>
+                      </Pressable>
+                    </View>
                   )}
                   <Text style={styles.title}>Personal notes</Text>
                   <Field

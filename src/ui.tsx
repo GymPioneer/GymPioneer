@@ -8,29 +8,35 @@ import {
   TextInputProps,
 } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
-export const accent = '#ff5964',
-  muted = '#b7b7bf',
-  bg = '#09090b',
+export const accent = '#ef4444',
+  muted = '#a1a1aa',
+  bg = '#101012',
   panel = '#19191c'
 export type Icon = React.ComponentProps<typeof Ionicons>['name']
 export const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   card: {
     backgroundColor: panel,
-    borderRadius: 22,
+    borderRadius: 14,
     padding: 16,
     gap: 12,
     borderWidth: 1,
-    borderColor: '#303034',
+    borderColor: '#303036',
   },
-  title: { fontSize: 28, fontWeight: '800', color: 'white', letterSpacing: -1 },
-  heading: { fontSize: 18, fontWeight: '700', color: 'white' },
-  text: { color: 'white', fontSize: 15, fontWeight: '600' },
-  sub: { color: muted, fontSize: 14 },
+  title: {
+    fontSize: 26,
+    fontFamily: 'InterBold',
+    color: '#f5f5f5',
+    letterSpacing: -1,
+  },
+  heading: { fontSize: 18, fontFamily: 'InterBold', color: '#f5f5f5' },
+  text: { color: '#f5f5f5', fontSize: 15, fontFamily: 'InterSemi' },
+  sub: { color: muted, fontSize: 14, fontFamily: 'Inter' },
   input: {
     padding: 12,
     backgroundColor: '#111113',
-    borderRadius: 12,
+    borderRadius: 9,
+    fontFamily: 'Inter',
     color: 'white',
     fontSize: 16,
     minHeight: 44,
@@ -53,7 +59,7 @@ export function Button({
   disabled?: boolean
   flex?: boolean
 }) {
-  const color = primary ? bg : 'white'
+  const color = primary ? 'white' : '#f5f5f5'
   return (
     <Pressable
       accessibilityRole="button"
@@ -66,11 +72,11 @@ export function Button({
           flex: flex ? 1 : undefined,
           justifyContent: 'center',
           paddingHorizontal: small ? 10 : 16,
-          minHeight: small ? 40 : 50,
-          minWidth: small ? 40 : undefined,
+          minHeight: small ? 44 : 50,
+          minWidth: small ? 44 : undefined,
           flexShrink: 1,
-          backgroundColor: primary ? accent : '#29292d',
-          borderRadius: 15,
+          backgroundColor: primary ? '#dc2626' : '#29292d',
+          borderRadius: 10,
           opacity: disabled ? 0.4 : pressed ? 0.65 : 1,
           gap: 6,
         },

@@ -2,10 +2,14 @@ import React from 'react'
 import { act, create, ReactTestRenderer } from 'react-test-renderer'
 import Storage from 'expo-sqlite/kv-store'
 import App from '../src/App'
+import { encodeData, decodeData } from '../src/storage'
+import { musicUrl } from '../src/Music'
 import { Button } from '../src/ui'
 import { suggestedRoutine } from '../src/Train'
 import {
   initial,
+  togglePause,
+  resultText,
   previous,
   start,
   nextSet,
@@ -29,7 +33,18 @@ jest.mock('react-native-safe-area-context', () => ({
   SafeAreaProvider: 'View',
   SafeAreaView: 'View',
 }))
-jest.mock('expo-linear-gradient', () => ({ LinearGradient: 'View' }))
+jest.mock('expo-font', () => ({ useFonts: () => [true] }))
+jest.mock('lucide-react-native', () => ({
+  Dumbbell: 'View',
+  LayoutDashboard: 'View',
+  Apple: 'View',
+  Settings2: 'View',
+  Music2: 'View',
+  Activity: 'View',
+  CalendarDays: 'View',
+  ChevronRight: 'View',
+  Check: 'View',
+}))
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }))
 jest.mock('@expo/vector-icons/Ionicons', () => () => null)
 jest.mock('expo-sharing', () => ({}))
@@ -42,7 +57,9 @@ test('shows the source link in Tools', async () => {
     root = create(<App />)
   })
   await act(async () => {
-    root.root.findByProps({ label: 'Settings' }).props.onPress()
+    root.root
+      .findAllByProps({ accessibilityLabel: 'Settings' })[0]!
+      .props.onPress()
   })
   expect(JSON.stringify(root.toJSON())).toContain('Source on GitHub')
   await act(async () => root.unmount())
@@ -76,10 +93,27 @@ test('starts and restores a workout after relaunch', async () => {
       .filter((b) => b.props.label === 'Complete set').length,
   ).toBeGreaterThan(1)
   await tap('Focus')
+  await tap('Complete set')
+
+  await tap('Pause session')
   await tap('Back')
   await act(async () => root.unmount())
   await mount()
+  await tap('Nutrition')
+  expect(JSON.stringify(root!.toJSON())).toContain(
+    'Nutrition tracking is in development',
+  )
+  await tap('Dashboard')
   await tap('Resume workout')
+  const active = decodeData(Storage.getItemSync('gympioneer.v1')!).active
+  expect(active.items[0].sets[0]).toMatchObject({
+    done: true,
+    reps: '',
+    weight: '',
+  })
+  expect(active.pausedAt).toBeUndefined()
+  expect(active.timer.paused).toBeUndefined()
+  expect(active.timer.until).toBeGreaterThan(Date.now())
   expect(
     root!.root
       .findAllByType(Button)
@@ -109,7 +143,9 @@ test('saves a recurring workout with optional reps and individual RIR targets', 
         .props.onPress(),
     )
   }
+  await tap('My routines')
   await tap('Create routine')
+  await tap('Schedule and folder')
   await tap('Monday')
   await tap('Thursday')
   await tap('Add exercise')
@@ -120,7 +156,7 @@ test('saves a recurring workout with optional reps and individual RIR targets', 
       .props.onChangeText('0'),
   )
   await tap('Save to calendar')
-  const data = JSON.parse(Storage.getItemSync('gympioneer.v1')!)
+  const data = decodeData(Storage.getItemSync('gympioneer.v1')!)
   expect(data.schedule[1]).toBe(data.routines[0].id)
   expect(data.schedule[4]).toBe(data.routines[0].id)
   const session = start(data.routines[0], [], 2.5)
@@ -168,11 +204,12 @@ test('RIR suggestions require logged effort and only apply after acceptance', ()
     Object.assign(s, { weight: '60', done: true, reps: '8', rir: '2' })
   const active = start(w, [prior], 2.5)
   expect(active.items[0]!.sets[0]).toMatchObject({
-    weight: '60',
+    weight: '',
     suggestion: '62.5',
   })
   i.sets[1]!.rir = '1'
   expect(start(w, [prior], 2.5).items[0]!.sets[0]!.suggestion).toBeUndefined()
+  active.items[0]!.sets[0]!.reps = '8'
   active.items[0]!.sets[0]!.weight = '65'
   active.items[0]!.sets[0]!.done = true
   expect(records(active, [prior]).get(i.id)).toBe('Weight PR')
@@ -189,4 +226,61 @@ test('uses the next workout in the same folder unless the day is scheduled', () 
   expect(suggestedRoutine(data, 1)?.id).toBe(lower!.id)
   data.schedule[1] = other!.id
   expect(suggestedRoutine(data, 1)?.id).toBe(other!.id)
+})
+
+test('pause and resume preserve manually paused rest and elapsed time', () => {
+  const w = start(initial().routines[0]!, [], 0)
+  w.started = 1000
+  w.timer = { total: 90, until: 91000, paused: 40 }
+  const paused = togglePause(w, 11000)
+  const resumed = togglePause(paused, 31000)
+  expect(resumed.timer?.paused).toBe(40)
+  expect(elapsed(resumed, 31000)).toBe(10000)
+})
+test('unlogged targets stay separate and zero remains a valid measurement', () => {
+  const routine = initial().routines[0]!
+  const set = routine.items[0]!.sets[0]!
+  Object.assign(set, { weight: '80', reps: '8-10', targetRir: '' })
+  const active = start(routine, [], 0)
+  const i = active.items[0]!
+  const result = i.sets[0]!
+  expect(result).toMatchObject({
+    weight: '',
+    reps: '',
+    targetWeight: '80',
+    target: '8-10',
+    targetRir: '',
+  })
+  expect(resultText(result, i, 'kg')).toBe('Completed')
+  expect(resultText({ ...result, reps: '0', weight: '0' }, i, 'kg')).toBe(
+    '0 kg × 0 reps',
+  )
+})
+test('music shortcut only accepts links for the chosen app', () => {
+  expect(musicUrl({ music: 'Off' })).toBeUndefined()
+  expect(
+    musicUrl({
+      music: 'Spotify',
+      playlist: 'https://open.spotify.com/playlist/test',
+    }),
+  ).toBe('https://open.spotify.com/playlist/test')
+  expect(
+    musicUrl({
+      music: 'Apple Music',
+      playlist: 'https://open.spotify.com/playlist/test',
+    }),
+  ).toBeUndefined()
+})
+
+test('missing measurements round-trip as null while explicit zeros survive', () => {
+  const data = initial()
+  const set = data.routines[0]!.items[0]!.sets[0]!
+  set.targetRir = '0'
+  const encoded = encodeData(data)
+  expect(JSON.parse(encoded).routines[0].items[0].sets[0]).toMatchObject({
+    weight: null,
+    reps: null,
+    targetRir: '0',
+  })
+  expect(decodeData(encoded)).toEqual(data)
 })

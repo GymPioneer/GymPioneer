@@ -4,6 +4,7 @@ import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import * as Picker from 'expo-document-picker'
 import { z } from 'zod'
+import { decodeData, encodeData } from './storage'
 import { Data, exercises, template } from './model'
 import { Button, Card, Heading, Label } from './ui'
 
@@ -11,6 +12,11 @@ const s = z.string(),
   n = z.number(),
   b = z.boolean()
 const set = z.object({
+  targetWeight: s.optional(),
+  rpe: s.optional(),
+  targetRpe: s.optional(),
+  tempo: s.optional(),
+  tags: s.optional(),
   suggestion: s.optional(),
   loggedAt: n.optional(),
   side: z.enum(['Left', 'Right', 'Both', 'Alternating']).optional(),
@@ -28,15 +34,17 @@ const set = z.object({
   rest: n.optional(),
 })
 const entry = z.object({
+  exerciseName: s.optional(),
   id: s,
   exercise: s,
   mode: z.enum(['body', 'weight', 'assisted', 'time', 'distance']),
   group: s,
   note: s,
-  rest: n,
+  rest: n.optional(),
   sets: z.array(set),
 })
 const workout = z.object({
+  restWasPaused: b.optional(),
   hold: z.object({ itemId: s, index: n, started: n, target: n }).optional(),
   pausedAt: n.optional(),
   pausedMs: n.optional(),
@@ -66,6 +74,8 @@ const custom = z.object({
   mechanic: s.nullable(),
 })
 const backup = z.object({
+  music: z.enum(['Spotify', 'Apple Music', 'Off']).optional(),
+  playlist: s.optional(),
   autoCollapse: b.optional(),
   autoRest: b.optional(),
   focusMode: b.optional(),
@@ -114,6 +124,8 @@ export function shareRoutine(data: Data, w: Data['routines'][number]) {
       sets: i.sets.map((s) => ({
         ...s,
         weight: '',
+        targetWeight: undefined,
+        rpe: undefined,
         note: '',
         rir: '',
         suggestion: undefined,
@@ -149,6 +161,10 @@ export default function Transfers({
         'Weight kg or distance km',
         'Reps or seconds',
         'Failure',
+        'RIR',
+        'RPE',
+        'Tempo',
+        'Tags',
       ],
     ]
     for (const w of data.logs)
@@ -158,13 +174,19 @@ export default function Transfers({
             rows.push([
               new Date(w.started).toISOString(),
               w.name,
-              [...exercises, ...data.custom].find((e) => e.id === i.exercise)
-                ?.name ?? i.exercise,
+              i.exerciseName ??
+                [...exercises, ...data.custom].find((e) => e.id === i.exercise)
+                  ?.name ??
+                i.exercise,
               i.mode,
               set.kind,
               set.weight,
               set.reps,
               String(set.failure),
+              set.rir,
+              set.rpe ?? '',
+              set.tempo ?? '',
+              set.tags ?? '',
             ])
     void share(
       'History.csv',
@@ -187,7 +209,7 @@ export default function Transfers({
     try {
       const file = await Picker.getDocumentAsync({ type: 'application/json' })
       if (file.canceled) return
-      const raw = JSON.parse(await new File(file.assets[0]!.uri).text())
+      const raw = decodeData(await new File(file.assets[0]!.uri).text())
       if (raw.routine) {
         const r = workout.parse(raw.routine)
         const additions = z
@@ -257,7 +279,7 @@ export default function Transfers({
       <Button label="Export history CSV" onPress={csv} />
       <Button
         label="Share backup"
-        onPress={() => void share('GymPioneer.json', JSON.stringify(data))}
+        onPress={() => void share('GymPioneer.json', encodeData(data))}
       />
       <Button label="Import routine or backup" onPress={() => void restore()} />
     </Card>

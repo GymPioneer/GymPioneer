@@ -1,13 +1,13 @@
 import React, { useState } from 'react'
 import { Pressable, ScrollView, View, Text } from 'react-native'
-import Ionicons from '@expo/vector-icons/Ionicons'
-import { LinearGradient } from 'expo-linear-gradient'
+
+import { CalendarDays, ChevronRight, Check } from 'lucide-react-native'
 import {
   Data,
   Workout,
   blank,
   clock,
-  display,
+  resultText,
   elapsed,
   nextSet,
   previous,
@@ -26,10 +26,14 @@ import {
   muted,
   accent,
 } from './ui'
-import { Schedule } from './Tools'
+
 import { shareRoutine } from './Transfers'
 
 type Props = {
+  view: 'Dashboard' | 'Overview' | 'Routines'
+  go: (
+    tab: 'Routines' | 'Library' | 'History' | 'Progress' | 'Schedule',
+  ) => void
   data: Data
   name: (id: string) => string
   save: (p: Partial<Data>) => void
@@ -37,8 +41,6 @@ type Props = {
   build: (w: Workout) => void
   resumeDraft: () => void
   progress: () => void
-  calendar: boolean
-  setCalendar: (v: boolean) => void
 }
 const dayKey = (d: Date) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
@@ -70,6 +72,8 @@ function lastDate(log: Workout | undefined, now: Date) {
         : 'Upcoming'
 }
 export default function Train({
+  view,
+  go,
   data,
   name,
   save,
@@ -77,8 +81,6 @@ export default function Train({
   build,
   progress,
   resumeDraft,
-  calendar,
-  setCalendar,
 }: Props) {
   const [filter, setFilter] = useState(false)
   const [query, setQuery] = useState('')
@@ -124,181 +126,204 @@ export default function Train({
     })
   return (
     <>
-      <LinearGradient
-        colors={['#511420', '#301218', '#171114']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{
-          padding: 17,
-          borderRadius: 23,
-          borderColor: '#74323b',
-          borderWidth: 1,
-          gap: 10,
-        }}
-      >
-        <Row>
-          <Text
-            style={{ color: accent, fontWeight: '700', fontSize: 13, flex: 1 }}
-          >
-            {active
-              ? 'In progress'
-              : suggestion && data.schedule[today] === suggestion.id
-                ? 'Today’s workout'
-                : suggestion
-                  ? 'Up next'
-                  : 'Quick start'}
-          </Text>
-          {featured && (
-            <Label>
-              {active
-                ? completed(active) + ' / ' + sets(active) + ' sets'
-                : featured.items.length +
-                  ' exercises · ' +
-                  sets(featured) +
-                  ' sets'}
-            </Label>
-          )}
-        </Row>
-        <Text style={[styles.title, { fontSize: 31 }]}>
-          {featured?.name ?? 'Freestyle'}
-        </Text>
-        {next ? (
-          <View style={{ gap: 4 }}>
-            <Text style={styles.text}>
-              {name(next.item.exercise)} · Set {next.index + 1}
-            </Text>
-            {prior?.done && (
-              <Label>
-                Last time ·{' '}
-                {prior.weight && next.item.mode === 'weight'
-                  ? display(prior.weight, data.unit) + ' ' + data.unit + ' × '
-                  : ''}
-                {prior.reps}{' '}
-                {next.item.mode === 'time' || next.item.mode === 'distance'
-                  ? 'sec'
-                  : 'reps'}
-              </Label>
-            )}
-          </View>
-        ) : (
-          <Label>
-            {active?.items.length
-              ? 'All sets logged'
-              : 'Add exercises as you go'}
-          </Label>
-        )}
-        {active && sets(active) > 0 && (
+      {view !== 'Routines' && (
+        <>
           <View
-            style={{ backgroundColor: '#171317', height: 5, borderRadius: 9 }}
+            style={{
+              backgroundColor: '#19191c',
+              borderRadius: 14,
+              padding: 18,
+              gap: 12,
+              borderColor: active ? '#dc2626' : '#303036',
+              borderWidth: 1,
+            }}
           >
-            <View
-              style={{
-                height: 5,
-                borderRadius: 9,
-                backgroundColor: accent,
-                width: (completed(active) / sets(active)) * 100 + '%',
-              }}
-            />
-          </View>
-        )}
-        <Row>
-          <Button
-            flex
-            primary
-            icon="play"
-            label={active ? 'Resume workout' : 'Start workout'}
-            onPress={() => begin(featured ?? blank('Freestyle'))}
-          />
-          {featured && !active && (
-            <Button label="Preview" onPress={() => setPreview(!preview)} />
-          )}
-        </Row>
-        {featured &&
-          !active &&
-          preview &&
-          featured.items.map((i) => (
-            <Label key={i.id}>
-              {i.sets.length} × {name(i.exercise)}
-            </Label>
-          ))}
-      </LinearGradient>
-
-      <Pressable
-        accessibilityLabel="Weekly calendar"
-        accessibilityRole="button"
-        onPress={() => setCalendar(!calendar)}
-        style={{ gap: 10, paddingHorizontal: 4 }}
-      >
-        <Row>
-          <Text style={[styles.text, { flex: 1 }]}>This week</Text>
-          <Label>
-            {week.length} {week.length === 1 ? 'workout' : 'workouts'} ·{' '}
-            {week.reduce((sum, l) => sum + completed(l), 0)} sets
-          </Label>
-          <Ionicons
-            name={calendar ? 'chevron-up' : 'calendar-outline'}
-            size={18}
-            color={muted}
-          />
-        </Row>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
-          {weekOrder.map((day, k) => {
-            const d = new Date(monday)
-            d.setDate(monday.getDate() + k)
-            const done = week.some(
-              (l) => dayKey(new Date(l.started)) === dayKey(d),
-            )
-            const planned = data.routines.some(
-              (r) => !r.archived && r.id === data.schedule[day],
-            )
-            return (
-              <View
-                key={day}
+            <Row>
+              <Text
                 style={{
+                  color: active ? '#f5f5f5' : muted,
+                  fontFamily: 'InterBold',
+                  fontSize: active ? 23 : 14,
                   flex: 1,
-                  alignItems: 'center',
-                  paddingVertical: 7,
-                  borderWidth: 1,
-                  borderColor: day === today ? accent : '#303034',
-                  backgroundColor: done ? '#401a21' : '#18181b',
-                  borderRadius: 12,
-                  gap: 3,
                 }}
               >
-                <Text
-                  style={{
-                    fontSize: 11,
-                    color: day === today ? accent : muted,
-                  }}
-                >
-                  {weekdays[day]!.slice(0, 3)}
+                {active
+                  ? 'In progress'
+                  : suggestion && data.schedule[today] === suggestion.id
+                    ? 'Today’s workout'
+                    : suggestion
+                      ? 'Up next'
+                      : 'Quick start'}
+              </Text>
+              {featured && (
+                <Label>
+                  {active
+                    ? completed(active) + ' / ' + sets(active) + ' sets'
+                    : featured.items.length +
+                      ' exercises · ' +
+                      sets(featured) +
+                      ' sets'}
+                </Label>
+              )}
+            </Row>
+            <Text style={[styles.title, { fontSize: active ? 27 : 25 }]}>
+              {featured?.name ?? 'Freestyle'}
+            </Text>
+            {next ? (
+              <View style={{ gap: 4 }}>
+                <Text style={styles.text}>
+                  {name(next.item.exercise)} · Set {next.index + 1}
                 </Text>
-                {done ? (
-                  <Ionicons name="checkmark-circle" color={accent} size={18} />
-                ) : (
-                  <Text
-                    style={{
-                      color: planned ? '#ff9398' : 'white',
-                      fontWeight: '600',
-                    }}
-                  >
-                    {d.getDate()}
-                  </Text>
+                {prior?.done && (prior.reps || prior.weight) && (
+                  <Label>
+                    Last time · {resultText(prior, next.item, data.unit)}
+                  </Label>
                 )}
               </View>
-            )
-          })}
-        </View>
-      </Pressable>
-      {calendar && (
-        <>
-          <Schedule
-            data={data}
-            save={save}
-            create={(day) => build({ ...blank(), days: [day] })}
-            start={begin}
-          />
-          <Button label="View progress" onPress={progress} />
+            ) : (
+              <Label>
+                {active?.items.length
+                  ? 'All sets logged'
+                  : 'Add exercises as you go'}
+              </Label>
+            )}
+            {active && sets(active) > 0 && (
+              <View
+                style={{
+                  backgroundColor: '#171317',
+                  height: 7,
+                  borderRadius: 9,
+                }}
+              >
+                <View
+                  style={{
+                    height: 7,
+                    borderRadius: 9,
+                    backgroundColor: accent,
+                    width: (completed(active) / sets(active)) * 100 + '%',
+                  }}
+                />
+              </View>
+            )}
+            <Row>
+              <Button
+                flex
+                primary
+                icon="play"
+                label={active ? 'Resume workout' : 'Start workout'}
+                onPress={() => begin(featured ?? blank('Freestyle'))}
+              />
+              {featured && !active && (
+                <Button label="Preview" onPress={() => setPreview(!preview)} />
+              )}
+            </Row>
+            {featured &&
+              !active &&
+              preview &&
+              featured.items.map((i) => (
+                <Label key={i.id}>
+                  {i.sets.length} × {name(i.exercise)}
+                </Label>
+              ))}
+          </View>
+
+          <Pressable
+            accessibilityLabel="Weekly calendar"
+            accessibilityRole="button"
+            onPress={() => go('Schedule')}
+            style={{ gap: 10, paddingHorizontal: 4 }}
+          >
+            <Row>
+              <Text style={[styles.text, { flex: 1 }]}>This week</Text>
+              <Label>
+                {week.length} {week.length === 1 ? 'workout' : 'workouts'} ·{' '}
+                {week.reduce((sum, l) => sum + completed(l), 0)} sets
+              </Label>
+              <CalendarDays size={19} color={muted} />
+            </Row>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              {weekOrder.map((day, k) => {
+                const d = new Date(monday)
+                d.setDate(monday.getDate() + k)
+                const done = week.some(
+                  (l) => dayKey(new Date(l.started)) === dayKey(d),
+                )
+                const planned = data.routines.some(
+                  (r) => !r.archived && r.id === data.schedule[day],
+                )
+                return (
+                  <View
+                    key={day}
+                    style={{
+                      flex: 1,
+                      alignItems: 'center',
+                      paddingVertical: 7,
+                      borderWidth: 1,
+                      borderColor: day === today ? accent : '#303034',
+                      backgroundColor: done ? '#401a21' : '#18181b',
+                      borderRadius: 12,
+                      gap: 3,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 11,
+                        color: day === today ? accent : muted,
+                      }}
+                    >
+                      {weekdays[day]!.slice(0, 3)}
+                    </Text>
+                    {done ? (
+                      <Check color={accent} size={18} />
+                    ) : (
+                      <Text
+                        style={{
+                          color: planned ? '#ff9398' : 'white',
+                          fontWeight: '600',
+                        }}
+                      >
+                        {d.getDate()}
+                      </Text>
+                    )}
+                  </View>
+                )
+              })}
+            </View>
+          </Pressable>
+          {view === 'Dashboard' && (
+            <Row>
+              <Button label="My routines" flex onPress={() => go('Routines')} />
+              <Button label="Progress" flex onPress={progress} />
+            </Row>
+          )}
+          {view === 'Overview' && (
+            <Row>
+              <Button
+                label="Empty workout"
+                flex
+                disabled={!!active}
+                onPress={() => begin(blank('Freestyle'))}
+              />
+              <Button
+                label="Create routine"
+                flex
+                onPress={() => build(blank())}
+              />
+            </Row>
+          )}
+          {data.logs[0] && (
+            <Pressable
+              onPress={() => go('History')}
+              style={[styles.row, { paddingVertical: 10 }]}
+            >
+              <View style={{ flex: 1, gap: 5 }}>
+                <Label>Last workout · {lastDate(data.logs[0], now)}</Label>
+                <Heading>{data.logs[0].name}</Heading>
+              </View>
+              <Label>{completed(data.logs[0])} sets</Label>
+              <ChevronRight color={muted} size={18} />
+            </Pressable>
+          )}
         </>
       )}
       {data.draft && (
@@ -307,156 +332,162 @@ export default function Train({
           onPress={resumeDraft}
         />
       )}
-      <Row>
-        <Text style={[styles.title, { flex: 1, fontSize: 23 }]}>
-          My routines
-        </Text>
-        {!active && (
-          <Button
-            small
-            label="Empty workout"
-            icon="flash-outline"
-            onPress={() => begin(blank('Freestyle'))}
-          />
-        )}
-        <Button
-          small
-          label="Search and sort"
-          icon="search-outline"
-          primary={filter || !!query || !!folder || archive}
-          onPress={() => setFilter(!filter)}
-        />
-        <Button
-          small
-          label="Create routine"
-          primary
-          onPress={() => build(blank())}
-        />
-      </Row>
-      {filter && (
-        <Card>
-          <Field
-            placeholder="Search routines or exercises"
-            value={query}
-            onChangeText={setQuery}
-            clearButtonMode="while-editing"
-          />
+      {view === 'Routines' && (
+        <>
           <Row>
-            {['Pinned', 'Recent', 'Name'].map((s) => (
-              <Button
-                key={s}
-                label={s}
-                small
-                primary={s === sort}
-                onPress={() => setSort(s)}
-              />
-            ))}
+            <Text style={[styles.title, { flex: 1, fontSize: 23 }]}>
+              My routines
+            </Text>
+
             <Button
-              label="Archive"
               small
-              primary={archive}
-              onPress={() => setArchive(!archive)}
+              label="Search and sort"
+              icon="search-outline"
+              primary={filter || !!query || !!folder || archive}
+              onPress={() => setFilter(!filter)}
+            />
+            <Button
+              small
+              label="Create routine"
+              primary
+              onPress={() => build(blank())}
             />
           </Row>
-          {folders.length > 0 && (
-            <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
-              {['', ...folders].map((f) => (
-                <Button
-                  key={f}
-                  label={f || 'All folders'}
-                  small
-                  primary={folder === f}
-                  onPress={() => setFolder(f)}
-                />
-              ))}
-            </ScrollView>
+          {!active && (
+            <Button
+              label="Empty workout"
+              small
+              onPress={() => begin(blank('Freestyle'))}
+            />
           )}
-          <Button
-            small
-            label="Reset filters"
-            onPress={() => {
-              setFolder('')
-              setQuery('')
-              setArchive(false)
-              setSort('Pinned')
-            }}
-          />
-        </Card>
-      )}
-      {!routines.length && (
-        <Label>
-          {archive ? 'No archived routines' : 'No matching routines'}
-        </Label>
-      )}
-      {routines.map((r) => (
-        <Card key={r.id}>
-          <Row>
-            <Pressable
-              style={{ flex: 1, gap: 4 }}
-              onPress={() => setOpen(open === r.id ? '' : r.id)}
-            >
-              <Heading>
-                {r.pin ? '★ ' : ''}
-                {r.name}
-              </Heading>
-              <Label>
-                {r.folder ? r.folder + ' · ' : ''}
-                {r.items.length} exercises · {sets(r)} sets
-              </Label>
-              <Text style={{ color: '#ff9ba0', fontSize: 13 }}>
-                {last(r) ? 'Last · ' + lastDate(last(r), now) : 'New routine'}
-                {last(r) ? ' · ' + clock(elapsed(last(r)!) / 1000) : ''}
-              </Text>
-            </Pressable>
-            <Button
-              small
-              label="Options"
-              icon={open === r.id ? 'chevron-up' : 'ellipsis-horizontal'}
-              onPress={() => setOpen(open === r.id ? '' : r.id)}
-            />
-            {!archive && !active && (
-              <Button
-                small
-                label="Start"
-                primary
-                icon="play"
-                onPress={() => begin(r)}
+          {filter && (
+            <Card>
+              <Field
+                placeholder="Search routines or exercises"
+                value={query}
+                onChangeText={setQuery}
+                clearButtonMode="while-editing"
               />
-            )}
-          </Row>
-          {open === r.id && (
-            <>
-              {r.items.map((i) => (
-                <Label key={i.id}>
-                  {i.sets.length} × {name(i.exercise)}
-                </Label>
-              ))}
               <Row>
-                <Button label="Edit" small onPress={() => build(r)} />
+                {['Pinned', 'Recent', 'Name'].map((s) => (
+                  <Button
+                    key={s}
+                    label={s}
+                    small
+                    primary={s === sort}
+                    onPress={() => setSort(s)}
+                  />
+                ))}
                 <Button
-                  label="Duplicate"
+                  label="Archive"
                   small
-                  onPress={() => build(template(r, r.name + ' copy'))}
-                />
-                <Button
-                  label={r.pin ? 'Unpin' : 'Pin'}
-                  small
-                  onPress={() => change(r, { pin: !r.pin })}
-                />
-                <Button
-                  label={archive ? 'Restore' : 'Archive'}
-                  small
-                  onPress={() => change(r, { archived: !archive })}
+                  primary={archive}
+                  onPress={() => setArchive(!archive)}
                 />
               </Row>
+              {folders.length > 0 && (
+                <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
+                  {['', ...folders].map((f) => (
+                    <Button
+                      key={f}
+                      label={f || 'All folders'}
+                      small
+                      primary={folder === f}
+                      onPress={() => setFolder(f)}
+                    />
+                  ))}
+                </ScrollView>
+              )}
               <Button
-                label="Share routine"
-                onPress={() => shareRoutine(data, r)}
+                small
+                label="Reset filters"
+                onPress={() => {
+                  setFolder('')
+                  setQuery('')
+                  setArchive(false)
+                  setSort('Pinned')
+                }}
               />
-            </>
+            </Card>
           )}
-        </Card>
-      ))}
+          {!routines.length && (
+            <Label>
+              {archive ? 'No archived routines' : 'No matching routines'}
+            </Label>
+          )}
+          {routines.map((r) => (
+            <Card key={r.id}>
+              <Row>
+                <Pressable
+                  style={{ flex: 1, gap: 4 }}
+                  onPress={() => setOpen(open === r.id ? '' : r.id)}
+                >
+                  <Heading>
+                    {r.pin ? '★ ' : ''}
+                    {r.name}
+                  </Heading>
+                  <Label>
+                    {r.folder ? r.folder + ' · ' : ''}
+                    {r.items.length} exercises · {sets(r)} sets
+                  </Label>
+                  <Text style={{ color: '#ff9ba0', fontSize: 13 }}>
+                    {last(r)
+                      ? 'Last · ' + lastDate(last(r), now)
+                      : 'New routine'}
+                    {last(r) ? ' · ' + clock(elapsed(last(r)!) / 1000) : ''}
+                  </Text>
+                </Pressable>
+                <Button
+                  small
+                  label="Options"
+                  icon={open === r.id ? 'chevron-up' : 'ellipsis-horizontal'}
+                  onPress={() => setOpen(open === r.id ? '' : r.id)}
+                />
+                {!archive && !active && (
+                  <Button
+                    small
+                    label="Start"
+                    primary
+                    icon="play"
+                    onPress={() => begin(r)}
+                  />
+                )}
+              </Row>
+              {open === r.id && (
+                <>
+                  {r.items.map((i) => (
+                    <Label key={i.id}>
+                      {i.sets.length} × {name(i.exercise)}
+                    </Label>
+                  ))}
+                  <Row>
+                    <Button label="Edit" small onPress={() => build(r)} />
+                    <Button
+                      label="Duplicate"
+                      small
+                      onPress={() => build(template(r, r.name + ' copy'))}
+                    />
+                    <Button
+                      label={r.pin ? 'Unpin' : 'Pin'}
+                      small
+                      onPress={() => change(r, { pin: !r.pin })}
+                    />
+                    <Button
+                      label={archive ? 'Restore' : 'Archive'}
+                      small
+                      onPress={() => change(r, { archived: !archive })}
+                    />
+                  </Row>
+                  <Button
+                    label="Share routine"
+                    onPress={() => shareRoutine(data, r)}
+                  />
+                </>
+              )}
+            </Card>
+          ))}
+        </>
+      )}
     </>
   )
 }
