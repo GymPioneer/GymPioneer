@@ -1,13 +1,14 @@
 import { act, create } from 'react-test-renderer'
 import App from '../src/App'
-
-test('mounts an empty app', async () => {
-  let root: ReturnType<typeof create> | undefined
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaProvider: jest.requireActual('react').Fragment,
+  SafeAreaView: jest.requireActual('react-native').View,
+}))
+test('shows the source link', async () => {
+  let tree!: ReturnType<typeof create>
   await act(async () => {
-    root = create(<App />)
+    tree = create(<App />)
   })
-  expect(root?.toJSON()).toBeNull()
-  await act(async () => {
-    root?.unmount()
-  })
+  expect(JSON.stringify(tree.toJSON())).toContain('Source on GitHub')
+  await act(async () => tree.unmount())
 })
